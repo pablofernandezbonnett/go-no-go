@@ -147,9 +147,9 @@ public final class RawJobParser {
     );
     private static final Pattern JLPT_LEVEL_ONLY_PATTERN = Pattern.compile("(?i)^n[1-5]$");
     private static final Pattern CURRENCY_RANGE_PATTERN = Pattern.compile(
-            "(?i)(?:JPY|USD|EUR|¥|\\$|€)\\s*\\d[\\d,]*(?:\\.\\d+)?(?:\\s*(?:million|m))?"
-                    + "(?:\\s*(?:-|~|to)\\s*(?:JPY|USD|EUR|¥|\\$|€)?\\s*\\d[\\d,]*(?:\\.\\d+)?"
-                    + "(?:\\s*(?:million|m))?)?"
+            "(?i)(?:JPY|USD|EUR|[¥￥$€])\\s*\\d[\\d,]*(?:\\.\\d+)?(?:\\s*(?:million|[mk])\\b)?"
+                    + "(?:\\s*(?:[-–—~〜～]|\\bto\\b)\\s*(?:JPY|USD|EUR|[¥￥$€])?\\s*\\d[\\d,]*(?:\\.\\d+)?"
+                    + "(?:\\s*(?:million|[mk])\\b)?)?"
     );
 
     public RawJobExtractionResult parse(String rawText, String companyOverride, String titleOverride) {
@@ -174,14 +174,6 @@ public final class RawJobParser {
             warnings.add("Company name not found in labeled fields; using inferred/fallback company.");
         }
 
-        String location = detectFirstMatchingValue(lines, LOCATION_PATTERNS).orElseGet(
-                () -> inferLocation(lowered)
-        );
-        if (location.isBlank()) {
-            location = "Unspecified";
-            warnings.add("Location not found; using 'Unspecified'.");
-        }
-
         String salaryRange = detectSalary(lines).orElse("TBD");
         if ("TBD".equals(salaryRange)) {
             warnings.add("Salary range not found; using 'TBD'.");
@@ -190,8 +182,19 @@ public final class RawJobParser {
         String remotePolicy = detectFirstMatchingValue(lines, REMOTE_POLICY_PATTERNS)
                 .map(this::normalizeRemotePolicyLabelValue)
                 .orElseGet(() -> inferRemotePolicy(lines));
+        if ("Remote".equals(remotePolicy) && ClientVisitEvidence.from(rawText).required()) {
+            remotePolicy = "Hybrid";
+        }
         if ("Unspecified".equals(remotePolicy)) {
             warnings.add("Remote policy not found; using 'Unspecified'.");
+        }
+
+        String location = detectFirstMatchingValue(lines, LOCATION_PATTERNS).orElseGet(() -> inferLocation(lowered));
+        if (location.isBlank()) {
+            location = "Remote".equals(remotePolicy) ? "Remote" : "Unspecified";
+            if ("Unspecified".equals(location)) {
+                warnings.add("Location not found; using 'Unspecified'.");
+            }
         }
 
         String description = sanitizeDescription(rawText);
@@ -351,9 +354,6 @@ public final class RawJobParser {
         if (loweredText.contains("otemachi") || loweredText.contains("東京") || loweredText.contains("tokyo")) {
             return "Tokyo";
         }
-        if (loweredText.contains("tokyo")) {
-            return "Tokyo";
-        }
         if (loweredText.contains("osaka")) {
             return "Osaka";
         }
@@ -365,15 +365,6 @@ public final class RawJobParser {
         }
         if (loweredText.contains("日本国内")) {
             return "Japan";
-        }
-        if (containsAny(loweredText, NO_REMOTE_KEYWORDS)) {
-            return "";
-        }
-        if (loweredText.contains("remote")) {
-            return "Remote";
-        }
-        if (containsAny(loweredText, REMOTE_KEYWORDS)) {
-            return "Remote";
         }
         return "";
     }
