@@ -59,7 +59,8 @@ final class HumanReadingSynthesizer {
             int companyReputationIndex,
             List<String> hardRejectReasons,
             Set<String> positiveSignals,
-            Set<String> riskSignals
+            Set<String> riskSignals,
+            Map<String, String> postingRisks
     ) {
         String combinedText = normalize(job.title() + "\n" + job.description() + "\n" + job.companyName());
         boolean adjacentDomainAffinity = hasAdjacentDomainAffinity(combinedText, candidateProfile);
@@ -98,6 +99,7 @@ final class HumanReadingSynthesizer {
                 verdict,
                 hardRejectReasons,
                 riskSignals,
+                postingRisks,
                 accessFit,
                 executionFit,
                 opportunityQuality
@@ -207,7 +209,8 @@ final class HumanReadingSynthesizer {
                 || riskSignals.contains(SignalIds.GENERIC_MARKETING_POST_RISK)
                 || riskSignals.contains(SignalIds.VAGUE_CONDITIONS_RISK);
         boolean salaryOpaque = hardRejectReasons.contains("salary information is missing or non-transparent")
-                || riskSignals.contains(SignalIds.SALARY_LOW_CONFIDENCE);
+                || riskSignals.contains(SignalIds.SALARY_LOW_CONFIDENCE)
+                || riskSignals.contains(SignalIds.COMPENSATION_DETAILS_RISK);
         boolean qualityRisk = riskSignals.contains(SignalIds.CONSULTING_RISK)
                 || riskSignals.contains(SignalIds.COMPANY_REPUTATION_RISK_HIGH)
                 || riskSignals.contains(SignalIds.WORKLOAD_POLICY_RISK)
@@ -295,6 +298,7 @@ final class HumanReadingSynthesizer {
             Verdict verdict,
             List<String> hardRejectReasons,
             Set<String> riskSignals,
+            Map<String, String> postingRisks,
             HumanReadingLevel accessFit,
             HumanReadingLevel executionFit,
             HumanReadingLevel opportunityQuality
@@ -311,6 +315,7 @@ final class HumanReadingSynthesizer {
         if (riskSignals.contains(SignalIds.ROLE_SCOPE_SALARY_MISALIGNED)) {
             reasons.add("The salary ceiling looks low for the explicit scope, experience, and stack breadth requested.");
         }
+        reasons.addAll(postingRisks.values());
         if (riskSignals.contains(SignalIds.CANDIDATE_JAPANESE_LEVEL_GAP_CRITICAL)) {
             reasons.add("The required Japanese level is materially above your declared proficiency.");
         }

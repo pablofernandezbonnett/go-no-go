@@ -2,22 +2,29 @@ package com.pmfb.gonogo.engine.decision;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 final class SalaryRangeParser {
-    private static final Pattern MILLION_PATTERN = Pattern.compile("(?i)(\\d+(?:\\.\\d+)?)\\s*(m|million)\\b");
+    private static final Pattern ABBREVIATED_AMOUNT_PATTERN =
+            Pattern.compile("(?i)\\d\\s*(?:million|[mk])\\b");
     private static final Pattern NUMBER_PATTERN = Pattern.compile("(\\d{1,3}(?:[,.]\\d{3})+|\\d{6,9})");
-    private static final Pattern ORDERED_TOKEN_PATTERN =
-            Pattern.compile("(?i)(\\d{1,3}(?:,\\d{3})+|\\d+(?:\\.\\d+)?)\\s*(m|million|k)?");
+    private static final String AMOUNT = "(\\d{1,3}(?:,\\d{3})+|\\d+(?:\\.\\d+)?)";
+    private static final String UNIT = "(?:\\s*(million|[mk])\\b)?";
+    private static final String CURRENCY = "(?:(?:JPY|USD|EUR|[¥￥$€])\\s*)?";
+    private static final Pattern ORDERED_TOKEN_PATTERN = Pattern.compile("(?i)" + AMOUNT + UNIT);
+    private static final Pattern RANGE_PATTERN = Pattern.compile(
+            "(?i)(?<![\\d.,])(between\\s+" + CURRENCY + ")?" + AMOUNT + UNIT
+                    + "(\\s*(?:[-–—~〜～]|\\bto\\b|\\band\\b)\\s*" + CURRENCY + ")"
+                    + AMOUNT + UNIT + "(?![\\d.,])"
+    );
 
     private SalaryRangeParser() {
     }
 
     static List<Integer> orderedValues(String salaryRange) {
         List<Integer> values = new ArrayList<>();
-        Matcher matcher = ORDERED_TOKEN_PATTERN.matcher(salaryRange);
+        Matcher matcher = ORDERED_TOKEN_PATTERN.matcher(expandSharedUnit(salaryRange));
         while (matcher.find()) {
             String numberRaw = matcher.group(1);
             String suffixRaw = matcher.group(2);
@@ -34,10 +41,9 @@ final class SalaryRangeParser {
             }
 
             int value = (int) Math.round(baseValue);
-            String suffix = suffixRaw == null ? "" : suffixRaw.trim().toLowerCase(Locale.ROOT);
-            if ("m".equals(suffix) || "million".equals(suffix)) {
+            if ("m".equalsIgnoreCase(suffixRaw) || "million".equalsIgnoreCase(suffixRaw)) {
                 value = (int) Math.round(baseValue * 1_000_000d);
-            } else if ("k".equals(suffix)) {
+            } else if ("k".equalsIgnoreCase(suffixRaw)) {
                 value = (int) Math.round(baseValue * 1_000d);
             }
             values.add(value);
@@ -63,17 +69,8 @@ final class SalaryRangeParser {
             return 0;
         }
 
-        int maxMillionBasedYen = 0;
-        Matcher millionMatcher = MILLION_PATTERN.matcher(salaryRange);
-        while (millionMatcher.find()) {
-            double value = Double.parseDouble(millionMatcher.group(1));
-            int yen = (int) Math.round(value * 1_000_000d);
-            if (yen > maxMillionBasedYen) {
-                maxMillionBasedYen = yen;
-            }
-        }
-        if (maxMillionBasedYen > 0) {
-            return maxMillionBasedYen;
+        if (ABBREVIATED_AMOUNT_PATTERN.matcher(salaryRange).find()) {
+            return orderedValues(salaryRange).stream().mapToInt(Integer::intValue).max().orElse(0);
         }
 
         int maxNumber = 0;
@@ -86,5 +83,30 @@ final class SalaryRangeParser {
             }
         }
         return maxNumber;
+    }
+
+    private static String expandSharedUnit(String salaryRange) {
+        return RANGE_PATTERN.matcher(salaryRange).replaceAll(range -> {
+            String left = range.group(2);
+            String leftUnit = range.group(3);
+            String separator = range.group(4);
+            String right = range.group(5);
+            String rightUnit = range.group(6);
+            if (range.group(1) == null && separator.stripLeading().regionMatches(true, 0, "and", 0, 3)) {
+                return Matcher.quoteReplacement(range.group());
+            }
+            if (leftUnit == null && rightUnit != null && isAbbreviatedAmount(left)) {
+                String prefix = range.group(1) == null ? "" : range.group(1);
+                return Matcher.quoteReplacement(prefix + left + " " + rightUnit + separator + right + " " + rightUnit);
+            }
+            if (rightUnit == null && leftUnit != null && isAbbreviatedAmount(right)) {
+                return Matcher.quoteReplacement(range.group() + " " + leftUnit);
+            }
+            return Matcher.quoteReplacement(range.group());
+        });
+    }
+
+    private static boolean isAbbreviatedAmount(String amount) {
+        return !amount.contains(",") && Double.parseDouble(amount) < 1_000;
     }
 }

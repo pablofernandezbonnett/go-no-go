@@ -29,6 +29,9 @@ public final class SignalIds {
     public static final String SALARY_LOW_CONFIDENCE = "salary_low_confidence";
     public static final String SALARY_BELOW_PERSONA_FLOOR = "salary_below_persona_floor";
     public static final String ROLE_SCOPE_SALARY_MISALIGNED = "role_scope_salary_misaligned";
+    public static final String ROLE_SCOPE_BREADTH_RISK = "role_scope_breadth_risk";
+    public static final String COMPENSATION_DETAILS_RISK = "compensation_details_risk";
+    public static final String CLIENT_VISIT_TERMS_UNCLEAR = "client_visit_terms_unclear";
     public static final String ONSITE_BIAS = "onsite_bias";
     public static final String JAPANESE_ASSIGNMENT_DEPENDENCY = "japanese_assignment_dependency";
     public static final String LANGUAGE_FRICTION = "language_friction";

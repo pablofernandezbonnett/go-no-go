@@ -4,19 +4,21 @@ Operational guide for the whole monorepo. This keeps the longer command list out
 
 ## Prerequisites
 
-- Java 26 on your `PATH`
-- Dart SDK 3.14.x on your `PATH`
-- `jaspr_cli` installed and available on your `PATH`
+- JDK 26 for the engine's Gradle toolchain
+- Dart SDK 3.13.x (CI uses 3.13.7)
+- Compiled Jaspr CLI 0.23.5 on your `PATH`
 
 Fresh clone setup:
 
 ```bash
-dart pub global activate jaspr_cli 0.24.0-beta.2
-(cd services/engine/ops-ui && dart pub get)
-(cd apps/reports-ui && dart pub get)
+dart install jaspr_cli 0.23.5
+./scripts/ui.sh ops-ui pub get
+./scripts/ui.sh reports-ui pub get
 ```
 
 The tracked config and examples are enough to build and browse the repo. Real candidate profiles remain optional local-only runtime inputs.
+
+Both UIs pin Jaspr and Jaspr Builder to 0.23.5. The builder uses analyzer 12, which pairs with Build Runner 2.15.1 and Build Web Compilers 4.8.5. That web compiler requires Dart 3.13.x.
 
 ## Repository Verification
 
@@ -26,11 +28,12 @@ From the repository root:
 ./scripts/verify.sh
 ```
 
+For the one-command JDK 27 override, see the [quickstart verification commands](quickstart.md#verify-the-repository).
+
 This runs:
 
 - `./gradlew test` in `services/engine`
-- `dart analyze` in `services/engine/ops-ui`
-- `dart analyze`, `jaspr clean`, and `jaspr build` in `apps/reports-ui`
+- Static analysis, a clean, and a build in both UIs via `./scripts/ui.sh`
 
 ## Engine CLI
 
@@ -140,6 +143,8 @@ Open:
 Optional overrides:
 
 - `OPS_UI_PORT`
+- `OPS_UI_WEB_PORT`
+- `OPS_UI_PROXY_PORT`
 - `OPS_UI_BIND_HOST` (`localhost` by default; use `0.0.0.0` only on purpose)
 - `ENGINE_ROOT`
 - `ENGINE_GRADLEW`
@@ -162,6 +167,8 @@ Open:
 Optional overrides:
 
 - `REPORTS_UI_PORT`
+- `REPORTS_UI_WEB_PORT`
+- `REPORTS_UI_PROXY_PORT`
 - `REPORTS_UI_BIND_HOST` (`localhost` by default; use `0.0.0.0` only on purpose)
 - `REPORTS_ROOT`
 - `ENGINE_ROOT`
@@ -179,7 +186,9 @@ Use the root helper scripts:
 ./scripts/run-reports-ui.sh
 ```
 
-The helpers use separate app ports (8791 and 8792). Jaspr selects its internal development ports automatically.
+The helpers use separate app ports (8791 and 8792), web compiler ports (5467 and 5468), and proxy ports (5567 and 5568).
+
+On macOS, both helpers detect JDK 27 as a fallback if JDK 26 is unavailable. An explicit `ORG_GRADLE_PROJECT_gonogoJavaVersion` setting takes precedence and is inherited by Gradle commands launched from either UI.
 
 ## Artifact Paths
 

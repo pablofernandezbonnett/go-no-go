@@ -677,6 +677,9 @@ public final class DecisionEngineV1 {
             Map.entry(SIGNAL_SALARY_LOW_CONFIDENCE, PRIORITY_SALARY),
             Map.entry(SIGNAL_SALARY_BELOW_PERSONA_FLOOR, PRIORITY_SALARY),
             Map.entry(SIGNAL_ROLE_SCOPE_SALARY_MISALIGNED, PRIORITY_SALARY),
+            Map.entry(SignalIds.ROLE_SCOPE_BREADTH_RISK, PRIORITY_ENGINEERING_CULTURE),
+            Map.entry(SignalIds.COMPENSATION_DETAILS_RISK, PRIORITY_SALARY),
+            Map.entry(SignalIds.CLIENT_VISIT_TERMS_UNCLEAR, PRIORITY_HYBRID_WORK),
             Map.entry(SIGNAL_ONSITE_BIAS, PRIORITY_HYBRID_WORK),
             Map.entry(SIGNAL_JAPANESE_ASSIGNMENT_DEPENDENCY, PRIORITY_ENGLISH_ENVIRONMENT),
             Map.entry(SIGNAL_LANGUAGE_FRICTION, PRIORITY_ENGLISH_ENVIRONMENT),
@@ -773,6 +776,8 @@ public final class DecisionEngineV1 {
         String combinedText = normalize(jobText + " " + companyContextText + " " + normalize(externalContext));
         String remotePolicy = normalize(job.remotePolicy());
         String salaryRange = normalize(job.salaryRange());
+        boolean hasPublishedSalaryRange = hasUsableSalaryRange(salaryRange);
+        Map<String, String> postingRisks = PostingContextRisks.detect(job, salaryRange, hasPublishedSalaryRange);
         Set<String> personaHardNo = persona.index().normalizedHardNo();
         Set<String> personaPriorities = persona.index().normalizedPriorities();
 
@@ -784,7 +789,7 @@ public final class DecisionEngineV1 {
                 job,
                 combinedText,
                 remotePolicy,
-                salaryRange,
+                hasPublishedSalaryRange && !postingRisks.containsKey(SignalIds.COMPENSATION_DETAILS_RISK),
                 trackedCompany,
                 decisionSignals,
                 positiveSignals
@@ -802,6 +807,7 @@ public final class DecisionEngineV1 {
                 riskSignals
         );
         detectMarketSignals(combinedText, positiveSignals, riskSignals);
+        riskSignals.addAll(postingRisks.keySet());
         detectCandidateProfileSignals(job, combinedText, candidateProfile, positiveSignals, riskSignals);
         detectReputationSignals(companyReputationIndex, positiveSignals, riskSignals);
         detectHardFilters(
@@ -838,7 +844,8 @@ public final class DecisionEngineV1 {
                 companyReputationIndex,
                 hardRejectReasons,
                 positiveSignals,
-                riskSignals
+                riskSignals,
+                postingRisks
         );
         HumanReading humanReading = humanReadingSynthesizer.synthesize(
                 job,
@@ -848,7 +855,8 @@ public final class DecisionEngineV1 {
                 companyReputationIndex,
                 hardRejectReasons,
                 positiveSignals,
-                riskSignals
+                riskSignals,
+                postingRisks
         );
 
         return new EvaluationResult(
@@ -871,12 +879,12 @@ public final class DecisionEngineV1 {
             JobInput job,
             String combinedText,
             String remotePolicy,
-            String salaryRange,
+            boolean salaryTransparent,
             Optional<CompanyConfig> trackedCompany,
             DecisionSignalsConfig decisionSignals,
             Set<String> positiveSignals
     ) {
-        if (isSalaryTransparent(salaryRange)) {
+        if (salaryTransparent) {
             positiveSignals.add(SIGNAL_SALARY_TRANSPARENCY);
         }
         if (remotePolicy.contains("hybrid")) {
@@ -1443,7 +1451,8 @@ public final class DecisionEngineV1 {
             int companyReputationIndex,
             List<String> hardRejectReasons,
             Set<String> positiveSignals,
-            Set<String> riskSignals
+            Set<String> riskSignals,
+            Map<String, String> postingRisks
     ) {
         List<String> reasoning = new ArrayList<>();
         for (String reason : hardRejectReasons) {
@@ -1459,6 +1468,7 @@ public final class DecisionEngineV1 {
         } else {
             reasoning.add("Risk signals: none.");
         }
+        reasoning.addAll(postingRisks.values());
         reasoning.addAll(buildCandidateFitReasoning(job, combinedText, candidateProfile, positiveSignals));
         reasoning.add(
                 "Raw weighted score: " + rawScore
@@ -1996,7 +2006,7 @@ public final class DecisionEngineV1 {
     }
 
     private boolean hasManagerScopeSalaryMisaligned(String title, String combinedText, String salaryRange) {
-        if (!isSalaryTransparent(salaryRange)) {
+        if (!hasUsableSalaryRange(salaryRange)) {
             return false;
         }
         boolean hasManagerScope = containsAny(combinedText, ROLE_MANAGER_SCOPE_KEYWORDS)
@@ -2009,7 +2019,7 @@ public final class DecisionEngineV1 {
     }
 
     private boolean hasRoleScopeSalaryMisaligned(String combinedText, String salaryRange) {
-        if (!isSalaryTransparent(salaryRange)
+        if (!hasUsableSalaryRange(salaryRange)
                 || SalaryRangeParser.upperBoundYen(salaryRange) > ROLE_SCOPE_SALARY_MISALIGNED_MAX_YEN) {
             return false;
         }
@@ -2083,7 +2093,7 @@ public final class DecisionEngineV1 {
             List<BlacklistedCompanyConfig> blacklist,
             int minimumSalaryYen
     ) {
-        if (minimumSalaryYen <= 0 || !isSalaryTransparent(salaryRange)) {
+        if (minimumSalaryYen <= 0 || !hasUsableSalaryRange(salaryRange)) {
             return false;
         }
         int benchmarkYen = SalaryRangeParser.benchmarkYen(
@@ -2244,7 +2254,7 @@ public final class DecisionEngineV1 {
                 || !hasExplicitSalaryRange(salaryRange);
     }
 
-    private boolean isSalaryTransparent(String salaryRange) {
+    private boolean hasUsableSalaryRange(String salaryRange) {
         return hasExplicitSalaryRange(salaryRange) && !hasSalaryRangeAnomaly(salaryRange);
     }
 

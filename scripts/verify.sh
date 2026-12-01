@@ -14,7 +14,6 @@ require_cmd() {
   fi
 }
 
-require_cmd dart
 require_cmd jaspr
 
 required_files=(
@@ -38,14 +37,8 @@ done
   ./gradlew test
 )
 
-(
-  cd services/engine/ops-ui
-  dart analyze
-)
-
-(
-  cd apps/reports-ui
-  dart analyze
-  jaspr clean
-  jaspr build
-)
+for app in ops-ui reports-ui; do
+  "$SCRIPT_DIR/ui.sh" "$app" analyze
+  "$SCRIPT_DIR/ui.sh" "$app" clean
+  "$SCRIPT_DIR/ui.sh" "$app" build
+done

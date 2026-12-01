@@ -50,6 +50,8 @@ profile guide for the supported values.
 
 ## Common Workflows
 
+The Gradle wrapper targets JDK 26 by default. For a local command with JDK 27, pass `-PgonogoJavaVersion=27`, for example `./gradlew -PgonogoJavaVersion=27 test`.
+
 - `./gradlew run --args="config validate"`: validate tracked config files.
 - `./gradlew run --args="check examples/raw-job-text.example.txt"`: quick local evaluation from sample text.
 - `./gradlew run --args="pipeline run --persona product_expat_engineer"`: fetch, evaluate, and write reports for one persona.

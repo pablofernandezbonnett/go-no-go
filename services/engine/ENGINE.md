@@ -175,7 +175,27 @@ Candidate-aware language hard filter:
 
 Salary seriousness rule:
 
-- A role is only salary-transparent if it provides an explicit salary range.
+- Salary transparency requires an explicit, valid range. A range such as
+  `JPY 3.75–12.00 million` applies the shared unit to both bounds before the
+  engine checks salary floors.
+- `compensation_details_risk` replaces the transparency credit when the posting
+  defers pay details to the interview, or when a broad engineer role lists a
+  ceiling at least twice its minimum without disclosing base pay. The posted
+  range remains available for salary checks and reporting.
+
+Responsibilities and client visits:
+
+- `role_scope_breadth_risk` applies when an engineer or developer title
+  combines technical direction, production accountability, and commercial
+  responsibility. The reasoning also notes future hiring or management when
+  the duties state it.
+- `client_visit_terms_unclear` applies when the posting expects client visits
+  and leaves their frequency or area unspecified. A remote policy with
+  expected client visits is extracted as hybrid. The record still needs a
+  geographic location when the posting leaves it unspecified.
+- These signals affect the weighted score through the persona's engineering,
+  salary, and hybrid-work priorities. The report includes the supporting
+  evidence in its reasoning.
 
 Role-scope salary alignment:
 

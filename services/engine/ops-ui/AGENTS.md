@@ -24,8 +24,8 @@ It is not the decision engine itself.
 
 ## Run/Test Commands
 
-- Install deps: `dart pub get`
-- Static analysis: `dart analyze`
+- Install deps from the repository root with `./scripts/ui.sh ops-ui pub get`.
+- Run static analysis from the repository root with `./scripts/ui.sh ops-ui analyze`.
 - Run app from the repository root: `./scripts/run-ops-ui.sh`; it supplies stable local ports, the engine root, and forwards extra Jaspr arguments.
 
 ## UI Guardrails

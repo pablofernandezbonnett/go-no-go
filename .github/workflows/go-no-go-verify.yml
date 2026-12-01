@@ -23,6 +23,8 @@ jobs:
 
       - name: Set up Dart
         uses: dart-lang/setup-dart@v1
+        with:
+          sdk: "3.13.7"
 
       - name: Install ops-ui dependencies
         working-directory: services/engine/ops-ui
@@ -33,7 +35,11 @@ jobs:
         run: dart pub get
 
       - name: Install Jaspr CLI
-        run: dart pub global activate jaspr_cli 0.23.3
+        env:
+          DART_DATA_HOME: ${{ runner.temp }}/dart-data
+        run: |
+          dart install jaspr_cli 0.23.5
+          echo "$DART_DATA_HOME/install/bin" >> "$GITHUB_PATH"
 
       - name: Run repository verification
         run: ./scripts/verify.sh
