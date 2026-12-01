@@ -38,13 +38,14 @@ Default local URL:
 
 - `http://localhost:8792`
 
-Build output:
+Build from the repository root:
 
 ```bash
-jaspr build
+./scripts/ui.sh reports-ui build
 ```
 
 The helper script already sets `REPORTS_ROOT`, `ENGINE_ROOT`, and a dedicated app port so this app can run beside `ops-ui`.
+On macOS, it uses an installed Java 27 for engine evaluations if Java 26 is unavailable. An explicit `ORG_GRADLE_PROJECT_gonogoJavaVersion` setting takes precedence.
 The server binds to loopback by default. Set `REPORTS_UI_BIND_HOST=0.0.0.0` only when you intentionally need LAN exposure.
 
 ## Screens

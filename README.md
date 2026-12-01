@@ -28,7 +28,7 @@ The project exists to reduce low-signal interview effort, especially for interna
 ## Stack Snapshot
 
 - Engine: Java 26 + Gradle + Picocli
-- Browser UIs: Jaspr + Dart
+- Browser UIs: Jaspr 0.23.5 + Dart 3.13.x
 
 ## Start Here
 
@@ -41,25 +41,25 @@ The project exists to reduce low-signal interview effort, especially for interna
 
 Prerequisites:
 
-- Java 26 available on your `PATH`
-- Dart SDK 3.14.x available on your `PATH`
-- `jaspr_cli` installed for local UI development
+- JDK 26 for the engine and CI. On macOS, the UI launch scripts use an installed JDK 27 for engine commands if JDK 26 is unavailable.
+- Dart SDK 3.13.x (CI uses 3.13.7)
+- Compiled Jaspr CLI 0.23.5 available on your `PATH`
 
 You can clone and run the repository without adding personal candidate data. The tracked config and example files are enough to build the engine and both UIs.
 
-Check that `dart --version` reports 3.14.x before activating Jaspr. The Jaspr packages use a beta release to support Dart 3.14 while the stable builder still requires an older analyzer.
+Jaspr Builder 0.23.5 requires analyzer 12, and the compatible web compiler requires Dart 3.13.x. On macOS, the repository scripts also detect a [standalone Dart 3.13.7 SDK](https://dart.dev/get-dart/archive) extracted to `~/Library/Application Support/Dart/sdks/3.13.7`. Place the SDK's `bin` directory directly inside `3.13.7`. The scripts select it for their own processes, so Flutter's Dart can stay first in your shell.
 
 First-time local setup:
 
 ```bash
 git clone https://github.com/pablofernandezbonnett/go-no-go.git
 cd go-no-go
-dart pub global activate jaspr_cli 0.24.0-beta.2
-(cd services/engine/ops-ui && dart pub get)
-(cd apps/reports-ui && dart pub get)
+dart install jaspr_cli 0.23.5
+./scripts/ui.sh ops-ui pub get
+./scripts/ui.sh reports-ui pub get
 ```
 
-If `jaspr` is still not found after activation, add the Dart pub global bin directory to your `PATH` and restart your shell.
+Add the bin directory printed by `dart install` to your `PATH` if needed. If `jaspr --version` still reports another version, check `command -v jaspr` for an older installation earlier on your `PATH`.
 
 Essential local commands:
 
@@ -67,6 +67,8 @@ Essential local commands:
 ./scripts/verify.sh
 ./scripts/run-ops-ui.sh
 ./scripts/run-reports-ui.sh
+./scripts/ui.sh ops-ui build
+./scripts/ui.sh reports-ui build
 cd services/engine && ./gradlew installDist && ./build/install/go-no-go-engine/bin/go-no-go-engine tui
 ```
 
@@ -74,6 +76,8 @@ The UI shortcuts forward any extra Jaspr arguments. For example, run either UI
 in debug mode with `./scripts/run-ops-ui.sh --debug` or
 `./scripts/run-reports-ui.sh --debug`. See the quickstart for their environment
 variable overrides and default app ports.
+
+See the [quickstart verification commands](docs/quickstart.md#verify-the-repository) if your local JDK is 27.
 
 Default local URLs:
 

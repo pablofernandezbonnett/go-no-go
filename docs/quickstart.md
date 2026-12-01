@@ -5,9 +5,11 @@ Fast path to get the monorepo working locally from a fresh clone.
 ## Prerequisites
 
 - Git
-- Java 26 on your `PATH`
-- Dart SDK 3.14.x on your `PATH`
-- `jaspr_cli` installed and available on your `PATH`
+- [JDK 26](https://adoptium.net/temurin/releases/?version=26) for default engine builds and CI. The engine uses the Gradle wrapper included in the repository.
+- Dart SDK 3.13.x (CI uses 3.13.7)
+- Compiled Jaspr CLI 0.23.5 on your `PATH`
+
+On macOS, both UI launch scripts use an installed JDK 27 for engine commands when JDK 26 is unavailable. The setting applies to the launched processes, so you can keep your shell's existing `PATH` and `JAVA_HOME`. Check installed JDKs with `/usr/libexec/java_home -V`.
 
 You do not need to add personal candidate data to boot the repo. The tracked config and example files are enough for verification, the TUI, and both UIs.
 
@@ -23,16 +25,18 @@ cd go-no-go
 Install the Jaspr CLI once:
 
 ```bash
-dart pub global activate jaspr_cli 0.24.0-beta.2
+dart install jaspr_cli 0.23.5
 ```
 
-If `jaspr` is not found afterwards, add the Dart pub global bin directory to your `PATH` and restart your shell.
+Add the bin directory printed by `dart install` to your `PATH` if needed, then check `jaspr --version`.
+
+If Flutter already provides a different Dart version on macOS, use the [side-by-side SDK location in the README](../README.md#start-here). The repository scripts select that SDK automatically.
 
 Fetch the app dependencies:
 
 ```bash
-(cd services/engine/ops-ui && dart pub get)
-(cd apps/reports-ui && dart pub get)
+./scripts/ui.sh ops-ui pub get
+./scripts/ui.sh reports-ui pub get
 ```
 
 ## Verify the Repository
@@ -42,6 +46,14 @@ From the repository root:
 ```bash
 ./scripts/verify.sh
 ```
+
+For local verification with JDK 27, pass the engine's Gradle version setting for that invocation:
+
+```bash
+ORG_GRADLE_PROJECT_gonogoJavaVersion=27 ./scripts/verify.sh
+```
+
+Use the same setting for direct `./gradlew` commands with JDK 27.
 
 ## Launch the Engine TUI
 
@@ -92,8 +104,8 @@ The shortcut also accepts Jaspr arguments, for example:
 ./scripts/run-ops-ui.sh --debug
 ```
 
-Its defaults can be overridden with `OPS_UI_PORT`, `OPS_UI_BIND_HOST`,
-`ENGINE_ROOT`, and `ENGINE_GRADLEW`.
+Its defaults can be overridden with `OPS_UI_PORT`, `OPS_UI_WEB_PORT`,
+`OPS_UI_PROXY_PORT`, `OPS_UI_BIND_HOST`, `ENGINE_ROOT`, and `ENGINE_GRADLEW`.
 
 ## Start the Reports UI
 
@@ -113,8 +125,9 @@ The shortcut also accepts Jaspr arguments, for example:
 ./scripts/run-reports-ui.sh --debug
 ```
 
-Its defaults can be overridden with `REPORTS_UI_PORT`, `REPORTS_UI_BIND_HOST`,
-`REPORTS_ROOT`, `ENGINE_ROOT`, and `ENGINE_GRADLEW`. Both UIs can run together on their separate app ports.
+Its defaults can be overridden with `REPORTS_UI_PORT`, `REPORTS_UI_WEB_PORT`,
+`REPORTS_UI_PROXY_PORT`, `REPORTS_UI_BIND_HOST`, `REPORTS_ROOT`, `ENGINE_ROOT`,
+and `ENGINE_GRADLEW`. The helpers use separate app, web compiler, and proxy ports so both UIs can run together.
 
 ## What to Read Next
 

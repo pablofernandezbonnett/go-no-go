@@ -87,8 +87,8 @@ Avoid early introduction of:
 
 ## Run/Test Commands
 
-- Install deps: `dart pub get`
-- Static analysis: `dart analyze`
+- Install deps from the repository root with `./scripts/ui.sh reports-ui pub get`.
+- Run static analysis from the repository root with `./scripts/ui.sh reports-ui analyze`.
 - Run app from the repository root: `./scripts/run-reports-ui.sh`; it supplies stable local ports, engine/report paths, and forwards extra Jaspr arguments.
 
 ## Verification Guardrails

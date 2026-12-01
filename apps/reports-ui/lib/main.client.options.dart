@@ -36,12 +36,12 @@ import 'package:go_no_go_reports_ui/pages/weekly.dart' deferred as _weekly;
 ClientOptions get defaultClientOptions => ClientOptions(
   clients: {
     'batch': ClientLoader(
-      (p) => _batch.BatchPage(requestedRunId: p.get<String?>('requestedRunId')),
+      (p) => _batch.BatchPage(requestedRunId: p['requestedRunId'] as String?),
       loader: _batch.loadLibrary,
     ),
     'company_context': ClientLoader(
       (p) => _company_context.CompanyContextPage(
-        requestedRunId: p.get<String?>('requestedRunId'),
+        requestedRunId: p['requestedRunId'] as String?,
       ),
       loader: _company_context.loadLibrary,
     ),
@@ -51,20 +51,19 @@ ClientOptions get defaultClientOptions => ClientOptions(
     ),
     'job_detail': ClientLoader(
       (p) => _job_detail.JobDetailPage(
-        requestedRunId: p.get<String?>('requestedRunId'),
+        requestedRunId: p['requestedRunId'] as String?,
       ),
       loader: _job_detail.loadLibrary,
     ),
     'runs': ClientLoader((p) => _runs.RunsPage(), loader: _runs.loadLibrary),
     'trends_alerts': ClientLoader(
       (p) => _trends_alerts.TrendsAlertsPage(
-        requestedRunId: p.get<String?>('requestedRunId'),
+        requestedRunId: p['requestedRunId'] as String?,
       ),
       loader: _trends_alerts.loadLibrary,
     ),
     'weekly': ClientLoader(
-      (p) =>
-          _weekly.WeeklyPage(requestedRunId: p.get<String?>('requestedRunId')),
+      (p) => _weekly.WeeklyPage(requestedRunId: p['requestedRunId'] as String?),
       loader: _weekly.loadLibrary,
     ),
   },

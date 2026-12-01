@@ -30,11 +30,14 @@ Run from the repository root:
 ./scripts/run-ops-ui.sh
 ```
 
+Build from the repository root with `./scripts/ui.sh ops-ui build`.
+
 Default local URL:
 
 - `http://localhost:8791`
 
 The helper script already sets `ENGINE_ROOT` and a dedicated app port so this app can run beside `reports-ui`.
+On macOS, it uses an installed Java 27 for engine runs if Java 26 is unavailable. An explicit `ORG_GRADLE_PROJECT_gonogoJavaVersion` setting takes precedence.
 The server binds to loopback by default. Set `OPS_UI_BIND_HOST=0.0.0.0` only when you intentionally need LAN exposure.
 
 ## Boundary Rules
