@@ -10,6 +10,8 @@ assets that the top-level README files depend on.
 
 - `quickstart.md`: minimum commands for getting the monorepo running locally.
 - `advanced-guide.md`: deeper CLI/UI setup, runtime notes, and troubleshooting.
+- [AI application assistant](ai-application-assistant.md) covers the proposed application and offer-analysis workflows.
+- [Starter prompts](ai-application-prompts.md) provides editable prompts to try before implementation.
 - `pr/`: preserved PR documents for notable repository branches.
 - `screenshots/`: stable assets used by the README files.
 

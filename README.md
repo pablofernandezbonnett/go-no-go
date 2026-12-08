@@ -99,9 +99,14 @@ Default local URLs:
 
 ## Surface Preview
 
-### Engine
+### Engine and terminal UI
 
 ![CLI sample evaluation](docs/screenshots/cli-check.png)
+
+For the interactive terminal menu, follow the [TUI quickstart](docs/quickstart.md#launch-the-engine-tui).
+The illustration below shows the line-based fallback.
+
+![Engine terminal launcher in line-based fallback mode](docs/screenshots/tui-launcher.png)
 
 ### Operations UI
 
