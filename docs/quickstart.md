@@ -5,11 +5,11 @@ Fast path to get the monorepo working locally from a fresh clone.
 ## Prerequisites
 
 - Git
-- [JDK 26](https://adoptium.net/temurin/releases/?version=26) for default engine builds and CI. The engine uses the Gradle wrapper included in the repository.
+- [JDK 27](https://adoptium.net/temurin/releases/?version=27) for default engine builds and CI. The engine uses the Gradle wrapper included in the repository.
 - Dart SDK 3.13.x (CI uses 3.13.7)
 - Compiled Jaspr CLI 0.23.5 on your `PATH`
 
-On macOS, both UI launch scripts use an installed JDK 27 for engine commands when JDK 26 is unavailable. The setting applies to the launched processes, so you can keep your shell's existing `PATH` and `JAVA_HOME`. Check installed JDKs with `/usr/libexec/java_home -V`.
+On macOS, check installed JDKs with `/usr/libexec/java_home -V`. Use `java -version` to check the Java version available in your shell.
 
 You do not need to add personal candidate data to boot the repo. The tracked config and example files are enough for verification, the TUI, and both UIs.
 
@@ -46,14 +46,6 @@ From the repository root:
 ```bash
 ./scripts/verify.sh
 ```
-
-For local verification with JDK 27, pass the engine's Gradle version setting for that invocation:
-
-```bash
-ORG_GRADLE_PROJECT_gonogoJavaVersion=27 ./scripts/verify.sh
-```
-
-Use the same setting for direct `./gradlew` commands with JDK 27.
 
 ## Launch the Engine TUI
 

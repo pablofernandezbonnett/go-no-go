@@ -348,6 +348,13 @@ public final class BatchReportWriter {
         appendJsonField(sb, level + 1, FIELD_DOMAIN_FIT, humanReading.domainFit().serialized(), true);
         appendJsonField(sb, level + 1, FIELD_OPPORTUNITY_QUALITY, humanReading.opportunityQuality().serialized(), true);
         appendJsonField(sb, level + 1, FIELD_INTERVIEW_ROI, humanReading.interviewRoi().serialized(), true);
+        sb.append(indent(level + 1)).append("\"fit_reasons\": {\n");
+        var reasons = humanReading.fitReasons().entrySet().stream().toList();
+        for (int index = 0; index < reasons.size(); index++) {
+            var reason = reasons.get(index);
+            appendJsonField(sb, level + 2, reason.getKey(), reason.getValue(), index + 1 < reasons.size());
+        }
+        sb.append(indent(level + 1)).append("},\n");
         appendJsonField(sb, level + 1, FIELD_HUMAN_SUMMARY, humanReading.summary(), true);
         appendJsonArrayField(sb, level + 1, FIELD_WHY_STILL_INTERESTING, humanReading.whyStillInteresting(), true);
         appendJsonArrayField(sb, level + 1, FIELD_WHY_WASTE_OF_TIME, humanReading.whyWasteOfTime(), false);

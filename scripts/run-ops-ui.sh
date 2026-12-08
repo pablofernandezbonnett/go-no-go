@@ -8,8 +8,6 @@ web_port="${OPS_UI_WEB_PORT:-5467}"
 proxy_port="${OPS_UI_PROXY_PORT:-5567}"
 engine_root="${ENGINE_ROOT:-$repo_root/services/engine}"
 
-. "$script_dir/engine-java.sh"
-
 exec env \
   ENGINE_ROOT="$engine_root" \
   "$script_dir/ui.sh" ops-ui serve \

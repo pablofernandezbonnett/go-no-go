@@ -27,7 +27,7 @@ The project exists to reduce low-signal interview effort, especially for interna
 
 ## Stack Snapshot
 
-- Engine: Java 26 + Gradle + Picocli
+- Engine: Java 27 + Gradle + Picocli
 - Browser UIs: Jaspr 0.23.5 + Dart 3.13.x
 
 ## Start Here
@@ -41,7 +41,7 @@ The project exists to reduce low-signal interview effort, especially for interna
 
 Prerequisites:
 
-- JDK 26 for the engine and CI. On macOS, the UI launch scripts use an installed JDK 27 for engine commands if JDK 26 is unavailable.
+- JDK 27 for the engine and CI.
 - Dart SDK 3.13.x (CI uses 3.13.7)
 - Compiled Jaspr CLI 0.23.5 available on your `PATH`
 
@@ -67,17 +67,30 @@ Essential local commands:
 ./scripts/verify.sh
 ./scripts/run-ops-ui.sh
 ./scripts/run-reports-ui.sh
-./scripts/ui.sh ops-ui build
-./scripts/ui.sh reports-ui build
 cd services/engine && ./gradlew installDist && ./build/install/go-no-go-engine/bin/go-no-go-engine tui
 ```
 
-The UI shortcuts forward any extra Jaspr arguments. For example, run either UI
-in debug mode with `./scripts/run-ops-ui.sh --debug` or
-`./scripts/run-reports-ui.sh --debug`. See the quickstart for their environment
-variable overrides and default app ports.
+### UI script commands
 
-See the [quickstart verification commands](docs/quickstart.md#verify-the-repository) if your local JDK is 27.
+From the repository root, use `./scripts/ui.sh <app> <command> [args...]` with
+`ops-ui` or `reports-ui`. The script forwards additional arguments to Dart or
+Jaspr.
+
+| Command | Purpose | Example |
+| --- | --- | --- |
+| `pub` | Run a Dart package command | `./scripts/ui.sh ops-ui pub get` |
+| `analyze` | Run static analysis | `./scripts/ui.sh reports-ui analyze` |
+| `serve` | Run the Jaspr development server directly | `./scripts/ui.sh reports-ui serve --port 8792` |
+| `clean` | Remove generated Jaspr build files | `./scripts/ui.sh ops-ui clean` |
+| `build` | Build the UI for deployment | `./scripts/ui.sh reports-ui build` |
+
+For everyday local use, start the apps with `./scripts/run-ops-ui.sh` and
+`./scripts/run-reports-ui.sh`. These shortcuts run `serve` with the app's local
+ports and paths. Pass Jaspr flags directly, for example
+`./scripts/run-reports-ui.sh --debug`.
+When using `ui.sh … serve` directly, set any required ports and environment
+variables yourself. See the [quickstart](docs/quickstart.md#start-the-operations-ui)
+for the launcher defaults and environment overrides.
 
 Default local URLs:
 

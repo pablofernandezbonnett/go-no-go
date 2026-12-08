@@ -62,21 +62,26 @@ class EvaluationHumanReadingSection extends StatelessComponent {
 
   List<_FitDescriptor> _fitPills(HumanReadingPayload humanReading) {
     final descriptors = <_FitDescriptor>[];
-    void add(String label, String value) {
+    void add(String label, String key, String value) {
       final normalized = value.trim();
       if (normalized.isEmpty) {
         return;
       }
       descriptors.add(
-        _FitDescriptor(label: label, value: _fitLevelLabel(normalized), toneClass: _fitToneClass(normalized)),
+        _FitDescriptor(
+          label: label,
+          value: _fitLevelLabel(normalized),
+          toneClass: _fitToneClass(normalized),
+          reason: humanReading.fitReasons[key] ?? '',
+        ),
       );
     }
 
-    add('Access', humanReading.accessFit);
-    add('Execution', humanReading.executionFit);
-    add('Domain', humanReading.domainFit);
-    add('Opportunity', humanReading.opportunityQuality);
-    add('Interview ROI', humanReading.interviewRoi);
+    add('Access', 'access_fit', humanReading.accessFit);
+    add('Execution', 'execution_fit', humanReading.executionFit);
+    add('Domain', 'domain_fit', humanReading.domainFit);
+    add('Opportunity', 'opportunity_quality', humanReading.opportunityQuality);
+    add('Interview ROI', 'interview_roi', humanReading.interviewRoi);
     return descriptors;
   }
 
@@ -116,23 +121,25 @@ class _SignalSummaryCard extends StatelessComponent {
 
   @override
   Component build(BuildContext context) {
-    final previewValues = values
-        .take(3)
-        .map(describeDecisionFactor)
-        .where((item) => item.isNotEmpty)
-        .toList(growable: false);
-    final overflowCount = values.length - previewValues.length;
+    const previewLimit = 3;
+    final descriptions = values.map(describeDecisionFactor).where((item) => item.isNotEmpty).toList(growable: false);
+    final overflowCount = descriptions.length - previewLimit;
 
     return div(classes: 'signal-summary-card $toneClass', [
       div(classes: 'signal-summary-title', [.text(title)]),
-      if (previewValues.isEmpty)
+      if (descriptions.isEmpty)
         p(classes: 'signal-summary-empty', [.text(emptyMessage)])
       else ...[
         ul(classes: 'signal-summary-list', [
-          for (final item in previewValues) li([.text(item)]),
+          for (final item in descriptions.take(previewLimit)) li([.text(item)]),
         ]),
         if (overflowCount > 0)
-          p(classes: 'signal-summary-overflow', [.text('+$overflowCount more in the raw engine details')]),
+          details(classes: 'signal-summary-overflow', [
+            summary([.text('Show $overflowCount more signals')]),
+            ul(classes: 'signal-summary-list', [
+              for (final item in descriptions.skip(previewLimit)) li([.text(item)]),
+            ]),
+          ]),
       ],
     ]);
   }
@@ -176,6 +183,8 @@ class _FitPill extends StatelessComponent {
     return div(classes: 'human-reading-fit ${descriptor.toneClass}', [
       div(classes: 'human-reading-fit-label', [.text(descriptor.label)]),
       div(classes: 'human-reading-fit-value', [.text(descriptor.value)]),
+      if (descriptor.reason.isNotEmpty)
+        p(classes: 'human-reading-fit-reason', [.text(descriptor.reason)]),
     ]);
   }
 }
@@ -185,11 +194,13 @@ class _FitDescriptor {
     required this.label,
     required this.value,
     required this.toneClass,
+    required this.reason,
   });
 
   final String label;
   final String value;
   final String toneClass;
+  final String reason;
 }
 
 String _fitLevelLabel(String raw) {

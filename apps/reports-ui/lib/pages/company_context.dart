@@ -21,7 +21,7 @@ class CompanyContextPage extends StatefulComponent {
 class _CompanyContextPageState extends State<CompanyContextPage> with ReportRunLocation<CompanyContextPage> {
   static const _client = ReportsApiClient();
   static const _description =
-      'Read the saved company context artifacts for a run and switch companies instantly without remounting the whole page.';
+      'Read saved company context by run and company.';
 
   ReportsIndexPayload? _index;
   String? _loadError;
@@ -29,6 +29,7 @@ class _CompanyContextPageState extends State<CompanyContextPage> with ReportRunL
   int _loadGeneration = 0;
   String? _selectedRunId;
   String? _selectedCompanyId;
+  String? _text;
 
   @override
   String? get initialRouteRunId => component.requestedRunId;
@@ -55,17 +56,26 @@ class _CompanyContextPageState extends State<CompanyContextPage> with ReportRunL
     setState(() {
       _isLoading = true;
       _loadError = null;
+      _text = null;
     });
     try {
-      final index = await _client.fetchIndexWithRun(
-        runId: _selectedRunId ?? routeRunId,
-        view: reportViewContext,
-        forceRefresh: forceRefresh,
-      );
+      final index = await _client.fetchIndex(forceRefresh: forceRefresh);
       if (!mounted || generation != _loadGeneration) return;
+      final run = selectRun(index.runs, _selectedRunId ?? routeRunId);
+      setState(() => _index = index);
+      final reports = run?.companyContextReports ?? const <CompanyContextPayload>[];
+      if (run == null || reports.isEmpty) {
+        setState(() => _isLoading = false);
+        return;
+      }
+      final selected = _resolveSelected(reports, _selectedCompanyId ?? Uri.base.queryParameters['company']);
+      final detail = await _client.fetchRun(run.runId, view: reportViewContext, fileName: selected.fileName);
+      if (!mounted || generation != _loadGeneration) return;
+      final report = detail.companyContextReports.where((report) => report.fileName == selected.fileName).firstOrNull;
       setState(() {
-        _index = index;
+        _text = report?.textContent;
         _isLoading = false;
+        if (_text == null || _text!.isEmpty) _loadError = 'The selected context artifact could not be read.';
       });
     } catch (error) {
       if (!mounted || generation != _loadGeneration) return;
@@ -83,7 +93,9 @@ class _CompanyContextPageState extends State<CompanyContextPage> with ReportRunL
     if (!kIsWeb) {
       return pageLoading('Company Context', 'Loading report index on the client...', description: _description);
     }
-    if (_loadError != null) return pageError('Company Context', _loadError!, _loadIndex, description: _description);
+    if (_loadError != null && _index == null) {
+      return pageError('Company Context', _loadError!, _loadIndex, description: _description);
+    }
     final index = _index;
     if (_isLoading && index == null) {
       return pageLoading('Company Context', 'Loading context artifacts...', description: _description);
@@ -93,9 +105,6 @@ class _CompanyContextPageState extends State<CompanyContextPage> with ReportRunL
     }
     final run = selectRun(index.runs, _selectedRunId ?? routeRunId);
     if (run == null) return pageEmpty('Company Context', 'Selected run was not found.', description: _description);
-    if (!run.contentLoaded) {
-      return pageLoading('Company Context', 'Loading context artifacts...', description: _description);
-    }
     if (run.companyContextReports.isEmpty) {
       return pageEmpty('Company Context', 'Run ${run.runId} has no company context files.', description: _description);
     }
@@ -106,6 +115,9 @@ class _CompanyContextPageState extends State<CompanyContextPage> with ReportRunL
       reports: run.companyContextReports,
       selected: selected,
       isRefreshing: _isLoading,
+      text: _text,
+      error: _loadError,
+      onRetry: () => _loadIndex(forceRefresh: true),
       onRunSelected: _handleRunSelected,
       onCompanySelected: (companyId) => _handleCompanySelected(run.runId, companyId),
     );
@@ -133,6 +145,7 @@ class _CompanyContextPageState extends State<CompanyContextPage> with ReportRunL
       _selectedRunId = runId;
       _selectedCompanyId = companyId;
     });
+    _loadIndex();
   }
 }
 
@@ -143,6 +156,9 @@ class _CompanyContextBody extends StatelessComponent {
     required this.reports,
     required this.selected,
     required this.isRefreshing,
+    required this.text,
+    required this.error,
+    required this.onRetry,
     required this.onRunSelected,
     required this.onCompanySelected,
   });
@@ -152,6 +168,9 @@ class _CompanyContextBody extends StatelessComponent {
   final List<CompanyContextPayload> reports;
   final CompanyContextPayload selected;
   final bool isRefreshing;
+  final String? text;
+  final String? error;
+  final void Function() onRetry;
   final void Function(ReportRunPayload run) onRunSelected;
   final void Function(String companyId) onCompanySelected;
 
@@ -160,12 +179,11 @@ class _CompanyContextBody extends StatelessComponent {
     return section(classes: 'page', [
       ...pageHeader(
         'Company Context',
-        'Read the saved company context artifacts for a run and switch companies instantly without remounting the whole page.',
+        'Read saved company context by run and company.',
       ),
       card(classes: 'context-shell', [
         _ContextSelectorGroup(
           label: 'Run',
-          helperText: 'Switch runs without remounting the whole page.',
           containerClasses: 'context-run-tabs',
           children: [
             for (final item in runs)
@@ -178,7 +196,6 @@ class _CompanyContextBody extends StatelessComponent {
         ),
         _ContextSelectorGroup(
           label: 'Company',
-          helperText: 'Company context switches instantly inside the current viewer.',
           containerClasses: 'context-tabs',
           children: [
             for (final report in reports)
@@ -194,6 +211,9 @@ class _CompanyContextBody extends StatelessComponent {
           selected: selected,
           totalReports: reports.length,
           isRefreshing: isRefreshing,
+          text: text,
+          error: error,
+          onRetry: onRetry,
         ),
       ]),
     ]);
@@ -203,13 +223,11 @@ class _CompanyContextBody extends StatelessComponent {
 class _ContextSelectorGroup extends StatelessComponent {
   const _ContextSelectorGroup({
     required this.label,
-    required this.helperText,
     required this.containerClasses,
     required this.children,
   });
 
   final String label;
-  final String helperText;
   final String containerClasses;
   final List<Component> children;
 
@@ -218,7 +236,6 @@ class _ContextSelectorGroup extends StatelessComponent {
     return div(classes: 'context-selector-group', [
       div(classes: 'context-selector-copy', [
         span(classes: 'context-selector-label', [.text(label)]),
-        p(classes: 'context-selector-helper', [.text(helperText)]),
       ]),
       div(classes: containerClasses, children),
     ]);
@@ -231,12 +248,18 @@ class _ContextViewer extends StatelessComponent {
     required this.selected,
     required this.totalReports,
     required this.isRefreshing,
+    required this.text,
+    required this.error,
+    required this.onRetry,
   });
 
   final String runId;
   final CompanyContextPayload selected;
   final int totalReports;
   final bool isRefreshing;
+  final String? text;
+  final String? error;
+  final void Function() onRetry;
 
   @override
   Component build(BuildContext context) {
@@ -255,7 +278,13 @@ class _ContextViewer extends StatelessComponent {
           [.text(isRefreshing ? 'Refreshing…' : 'YAML')],
         ),
       ]),
-      pre(classes: 'context-text', [.text(selected.textContent)]),
+      if (isRefreshing)
+        p(attributes: const {'role': 'status'}, [.text('Loading company context…')])
+      else if (error != null) ...[
+        p(attributes: const {'role': 'alert'}, [.text(error!)]),
+        button(onClick: onRetry, [.text('Retry')]),
+      ] else
+        pre(classes: 'context-text', [.text(text ?? '')]),
     ]);
   }
 }

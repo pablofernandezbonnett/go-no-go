@@ -269,10 +269,21 @@ public final class JobPostingExtractor {
     }
 
     public List<ContextLink> discoverCompanyContextLinks(String html, String baseUrl, int maxItems) {
+        return discoverCompanyContextLinks(sanitizedDocument(html, baseUrl), baseUrl, maxItems);
+    }
+
+    ContextPage extractCompanyContextPage(String html, String baseUrl, int maxLinks) {
+        Document doc = sanitizedDocument(html, baseUrl);
+        return new ContextPage(extractContextSummaryData(doc), discoverCompanyContextLinks(doc, baseUrl, maxLinks));
+    }
+
+    record ContextPage(ContextSummary summary, List<ContextLink> links) {
+    }
+
+    private List<ContextLink> discoverCompanyContextLinks(Document doc, String baseUrl, int maxItems) {
         if (maxItems < 1) {
             return List.of();
         }
-        Document doc = sanitizedDocument(html, baseUrl);
         LinkedHashMap<String, ContextLink> links = new LinkedHashMap<>();
         String normalizedBaseUrl = normalizeWhitespace(baseUrl);
 
@@ -317,7 +328,10 @@ public final class JobPostingExtractor {
     }
 
     public ContextSummary extractContextSummaryData(String html, String baseUrl) {
-        Document doc = sanitizedDocument(html, baseUrl);
+        return extractContextSummaryData(sanitizedDocument(html, baseUrl));
+    }
+
+    private ContextSummary extractContextSummaryData(Document doc) {
         String pageTitle = "";
         String pageDescription = "";
         LinkedHashMap<String, String> contexts = new LinkedHashMap<>();

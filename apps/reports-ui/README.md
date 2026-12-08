@@ -45,7 +45,7 @@ Build from the repository root:
 ```
 
 The helper script already sets `REPORTS_ROOT`, `ENGINE_ROOT`, and a dedicated app port so this app can run beside `ops-ui`.
-On macOS, it uses an installed Java 27 for engine evaluations if Java 26 is unavailable. An explicit `ORG_GRADLE_PROJECT_gonogoJavaVersion` setting takes precedence.
+JDK 27 is required for engine evaluations.
 The server binds to loopback by default. Set `REPORTS_UI_BIND_HOST=0.0.0.0` only when you intentionally need LAN exposure.
 
 ## Screens
@@ -71,3 +71,14 @@ The server binds to loopback by default. Set `REPORTS_UI_BIND_HOST=0.0.0.0` only
 - A `NO_GO` displays both its decision-band score and its negative raw score
   (for example, `49/100 · raw -1`), so the verdict and the margin behind it are
   both visible.
+
+## Report loading
+
+Company Context loads the selected company's artifact on demand. The run and
+company selectors remain available while the artifact loads. Batch and Job
+Detail reuse the parsed rows when the current page updates. Weekly Digest,
+Batch, and Job Detail read only artifacts from the selected run.
+
+New evaluations include the engine's explanation for each fit rating. Saved
+evaluations with the earlier format still load and can be evaluated again to
+generate those explanations.

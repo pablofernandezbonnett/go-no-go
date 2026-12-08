@@ -782,16 +782,10 @@ public final class CareerPageFetchService {
                 errors
         );
         if (corporateResponse != null) {
-            collectContextFromPage(corporateResponse, context);
+            List<JobPostingExtractor.ContextLink> corporateLinks = collectContextFromPage(corporateResponse, context);
             fetchedPageUrls.add(canonicalizeUrl(corporateResponse.finalUrl()));
-            List<JobPostingExtractor.ContextLink> corporateLinks = extractor.discoverCompanyContextLinks(
-                    corporateResponse.body(),
-                    corporateResponse.finalUrl(),
-                    CONTEXT_DISCOVERY_MAX_URLS
-            );
             int linkedPages = 0;
             for (JobPostingExtractor.ContextLink link : corporateLinks) {
-                context.addLink(link.title(), link.url());
                 if (!isInternalCompanyUrl(company, link.url())) {
                     continue;
                 }
@@ -824,28 +818,27 @@ public final class CareerPageFetchService {
         return context.toDocument(company);
     }
 
-    private void collectContextFromPage(
+    private List<JobPostingExtractor.ContextLink> collectContextFromPage(
             CareerPageHttpFetcher.FetchResult page,
             ContextAccumulator context
     ) {
         if (page == null || page.body() == null || page.body().isBlank()) {
-            return;
+            return List.of();
         }
 
-        JobPostingExtractor.ContextSummary summary = extractor.extractContextSummaryData(page.body(), page.finalUrl());
+        JobPostingExtractor.ContextPage contextPage = extractor.extractCompanyContextPage(
+                page.body(), page.finalUrl(), CONTEXT_DISCOVERY_MAX_URLS
+        );
+        JobPostingExtractor.ContextSummary summary = contextPage.summary();
         context.addSource(page.finalUrl(), summary.pageTitle(), summary.pageDescription());
         for (String item : summary.contexts()) {
             context.addSummary(item);
         }
 
-        List<JobPostingExtractor.ContextLink> links = extractor.discoverCompanyContextLinks(
-                page.body(),
-                page.finalUrl(),
-                CONTEXT_DISCOVERY_MAX_URLS
-        );
-        for (JobPostingExtractor.ContextLink link : links) {
+        for (JobPostingExtractor.ContextLink link : contextPage.links()) {
             context.addLink(link.title(), link.url());
         }
+        return contextPage.links();
     }
 
     private boolean isLikelyBoilerplateContext(String text) {

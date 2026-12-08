@@ -6,7 +6,7 @@ Keep the decision engine CLI as the source of truth while allowing lightweight b
 
 ## Repository Stack
 
-- `services/engine`: Java 26 + Gradle + Picocli
+- `services/engine`: Java 27 + Gradle + Picocli
 - `services/engine/ops-ui`: Jaspr 0.23.5 + Dart 3.13.x
 - `apps/reports-ui`: Jaspr 0.23.5 + Dart 3.13.x
 

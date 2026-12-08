@@ -52,7 +52,6 @@ public final class EvaluateInputCommand implements Callable<Integer> {
     private static final String PAGE_TITLE_META_SELECTOR =
             "meta[property=og:title],meta[name=twitter:title]";
     private static final List<String> PAGE_TITLE_SELECTOR_PRIORITY = List.of(
-            "header h1",
             "#job-header h1",
             "main h1",
             "article h1",
@@ -61,7 +60,14 @@ public final class EvaluateInputCommand implements Callable<Integer> {
             "#job-header h2",
             "main h2",
             "article h2",
-            "h2"
+            "h2",
+            "main :is(h3,h4,h5,h6)",
+            "article :is(h3,h4,h5,h6)",
+            "h3,h4,h5,h6"
+    );
+    private static final Pattern GENERIC_JOB_HEADING = Pattern.compile(
+            "(?i)(?:recruitment\\s*)?(?:求人要項|募集要項|採用情報)|recruitment|careers|job openings|job description|"
+                    + "qualifications|work environment|benefits|応募資格|処遇・福利厚生.*"
     );
     private static final List<Pattern> PAGE_SECTION_STOP_PATTERNS = List.of(
             Pattern.compile("(?i)^related jobs$"),
@@ -452,13 +458,15 @@ public final class EvaluateInputCommand implements Callable<Integer> {
     ) {
         Document doc = Jsoup.parse(response.body(), response.finalUrl());
         doc.select(PAGE_NOISE_SELECTOR).remove();
+        List<Element> postings = doc.select("[itemscope][itemtype$=/JobPosting]");
+        Element posting = postings.size() == 1 ? postings.getFirst() : null;
         List<String> warnings = new ArrayList<>();
         String companyName = companyNameResolver.resolveConfiguredCompanyName(response.finalUrl(), config.companies());
         if (companyNameOverride != null && !companyNameOverride.isBlank()) {
             companyName = companyNameOverride.trim();
         }
 
-        String title = resolveTitle(candidate, doc);
+        String title = resolveTitle(candidate, doc, posting);
         if (title == null || title.isBlank()) {
             throw new JobInputLoadException(List.of(
                     "Could not infer a job title from URL page content."
@@ -490,6 +498,10 @@ public final class EvaluateInputCommand implements Callable<Integer> {
             ));
         }
 
+        String structuredLocation = readPostingLocation(posting);
+        if (!structuredLocation.isBlank()) {
+            pageText = "Location: " + structuredLocation + "\n" + pageText;
+        }
         RawJobExtractionResult extraction = rawJobParser.parse(pageText, companyName, title);
         warnings.addAll(extraction.warnings());
         String description = extraction.jobInput().description();
@@ -509,27 +521,51 @@ public final class EvaluateInputCommand implements Callable<Integer> {
         return new LoadedUrlJobInput(jobInput, warnings);
     }
 
-    private String resolveTitle(Optional<JobPostingCandidate> candidate, Document doc) {
+    private String resolveTitle(Optional<JobPostingCandidate> candidate, Document doc, Element posting) {
         if (titleOverride != null && !titleOverride.isBlank()) {
             return titleOverride.trim();
         }
-        for (String selector : PAGE_TITLE_SELECTOR_PRIORITY) {
-            Element heading = doc.selectFirst(selector);
-            if (heading == null) {
-                continue;
+        if (posting != null) {
+            Element title = posting.selectFirst("[itemprop=title]");
+            if (title != null && isSpecificJobTitle(propertyValue(title))) {
+                return propertyValue(title);
             }
-            String headingText = normalizeText(heading.text());
-            if (!headingText.isBlank()) {
-                return headingText;
+        }
+        String siteName = readMetaContent(doc, "meta[property=og:site_name]");
+        for (String selector : PAGE_TITLE_SELECTOR_PRIORITY) {
+            for (Element heading : doc.select(selector)) {
+                String headingText = normalizeText(heading.text());
+                if (isSpecificJobTitle(headingText) && !headingText.equalsIgnoreCase(siteName)) {
+                    return headingText;
+                }
             }
         }
         if (candidate.isPresent()) {
             String extractedTitle = normalizeText(candidate.get().title());
-            if (!extractedTitle.isBlank()) {
+            if (isSpecificJobTitle(extractedTitle) && !extractedTitle.equalsIgnoreCase(siteName)) {
                 return extractedTitle;
             }
         }
         return normalizeText(doc.title());
+    }
+
+    private boolean isSpecificJobTitle(String text) {
+        return !text.isBlank() && !GENERIC_JOB_HEADING.matcher(text).matches();
+    }
+
+    private String readPostingLocation(Element posting) {
+        if (posting == null) {
+            return "";
+        }
+        return posting.select("[itemprop=jobLocation] [itemprop=addressLocality]").stream()
+                .map(this::propertyValue)
+                .filter(city -> !city.isBlank())
+                .distinct()
+                .collect(java.util.stream.Collectors.joining(", "));
+    }
+
+    private String propertyValue(Element property) {
+        return normalizeText(property.hasAttr("content") ? property.attr("content") : property.text());
     }
 
     private String extractPageText(Document doc, String resolvedTitle) {
@@ -537,7 +573,7 @@ public final class EvaluateInputCommand implements Callable<Integer> {
         String bestText = "";
         int bestScore = Integer.MIN_VALUE;
         for (Element root : roots) {
-            String candidateText = normalizeMultilineText(root.wholeText());
+            String candidateText = normalizeMultilineText(extractContentText(root));
             if (candidateText.isBlank()) {
                 candidateText = normalizeMultilineText(root.text());
             }
@@ -549,6 +585,22 @@ public final class EvaluateInputCommand implements Callable<Integer> {
             }
         }
         return bestText;
+    }
+
+    private String extractContentText(Element root) {
+        if (root.selectFirst("tr") == null) {
+            return root.wholeText();
+        }
+        Element copy = root.clone();
+        for (Element row : copy.select("tr")) {
+            if (row.childrenSize() == 2 && row.child(0).normalName().equals("th")
+                    && row.child(1).normalName().equals("td")) {
+                row.prependText("\n");
+                row.child(0).appendText(": ");
+                row.appendText("\n");
+            }
+        }
+        return copy.wholeText();
     }
 
     private String extractMetadataFallbackText(Document doc, String resolvedTitle) {

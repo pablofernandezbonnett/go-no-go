@@ -4,7 +4,7 @@ Explainable CLI for screening engineering roles against explicit personas and ge
 
 This is a decision engine, not a scraping-at-scale project. It stays CLI-first on purpose: rules, config, and output contracts live here first, and the UIs remain thin companions around those contracts.
 
-Stack: Java 26, Gradle, and Picocli.
+Stack: Java 27, Gradle, and Picocli.
 
 ## What It Does
 
@@ -50,16 +50,24 @@ profile guide for the supported values.
 
 ## Common Workflows
 
-The Gradle wrapper targets JDK 26 by default. For a local command with JDK 27, pass `-PgonogoJavaVersion=27`, for example `./gradlew -PgonogoJavaVersion=27 test`.
+The engine builds and runs with JDK 27 by default.
 
 - `./gradlew run --args="config validate"`: validate tracked config files.
 - `./gradlew run --args="check examples/raw-job-text.example.txt"`: quick local evaluation from sample text.
 - `./gradlew run --args="pipeline run --persona product_expat_engineer"`: fetch, evaluate, and write reports for one persona.
 - `./gradlew run --args="evaluate-input --raw-text-file examples/raw-job-text.example.txt --persona product_expat_engineer"`: ad-hoc evaluation without a full pipeline run.
+
 - `./gradlew run --args="normalize-ad-hoc-company-names --input-dir output/ad-hoc-evaluations"`: rewrite generic saved company names from existing URL artifacts without re-running evaluation.
 - `./gradlew run --args="rerun-ad-hoc --input-dir output/ad-hoc-evaluations"`: refresh saved ad-hoc artifacts in place.
 - `./gradlew run --args="rerun-ad-hoc-matrix --candidate-profile pmfb --input-dir output/ad-hoc-evaluations"`: rebuild saved ad-hoc sources for one candidate profile across all personas.
 - `./gradlew installDist && ./build/install/go-no-go-engine/bin/go-no-go-engine tui`: launch the terminal UI.
+
+Ad-hoc evaluation prefers posting fields for the job title and workplace. It
+uses the annual salary range for the advertised level when the posting provides
+enough information to pick one. If the applicable annual band is unclear, the
+result records `TBD` and a normalization warning. Monthly pay and other bands
+remain available in the description for review.
+The JSON and YAML results include a short explanation for each fit rating.
 
 Incremental pipeline runs save the job-change snapshot only after evaluation and report generation succeed, so failed runs remain eligible for a retry.
 

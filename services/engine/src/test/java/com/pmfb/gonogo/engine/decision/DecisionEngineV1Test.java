@@ -1085,7 +1085,7 @@ final class DecisionEngineV1Test {
 
         assertEquals(HumanReadingLevel.MIXED, result.humanReading().interviewRoi());
         assertTrue(result.humanReading().whyWasteOfTime().stream()
-                .anyMatch(entry -> entry.contains("Salary is opaque")));
+                .anyMatch(entry -> entry.contains("could not establish an applicable salary range")));
     }
 
     @Test

@@ -755,6 +755,15 @@ class App extends StatelessComponent {
     css('.signal-summary-list li').styles(
       margin: Spacing.only(bottom: 0.18.rem),
     ),
+    css('.human-reading-fit-reason').styles(
+      margin: Spacing.only(top: 0.35.rem),
+      color: const Color('#334155'),
+      fontSize: 0.88.rem,
+    ),
+    css('.signal-summary-overflow summary').styles(
+      cursor: Cursor.pointer,
+      fontWeight: FontWeight.w600,
+    ),
     css('.signal-summary-empty, .signal-summary-overflow').styles(
       margin: .zero,
       color: const Color('#475569'),

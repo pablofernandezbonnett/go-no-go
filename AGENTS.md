@@ -32,7 +32,7 @@ Operational contract for the Go No-Go parent repository.
 
 ## Repository Stack
 
-- Java 26 + Gradle + Picocli
+- Java 27 + Gradle + Picocli
 - Jaspr + Dart
 
 ## Verification Entry Point
