@@ -10,8 +10,8 @@ class ReportsApiClient {
 
   static ReportsIndexPayload? _cachedIndex;
   static Future<ReportsIndexPayload>? _pendingIndex;
-  static final Map<String, ReportRunPayload> _cachedRuns = {};
-  static final Map<String, Future<ReportRunPayload>> _pendingRuns = {};
+  static final Map<(String, String, String?), ReportRunPayload> _cachedRuns = {};
+  static final Map<(String, String, String?), Future<ReportRunPayload>> _pendingRuns = {};
 
   ReportsIndexPayload? peekCachedIndex() => _cachedIndex;
 
@@ -50,14 +50,14 @@ class ReportsApiClient {
     return index.withRun(detail);
   }
 
-  Future<ReportRunPayload> fetchRun(String runId, {required String view}) async {
-    final key = '$view:$runId';
+  Future<ReportRunPayload> fetchRun(String runId, {required String view, String? fileName}) async {
+    final key = (view, runId, fileName);
     final cached = _cachedRuns[key];
     if (cached != null) return cached;
     final pending = _pendingRuns[key];
     if (pending != null) return pending;
 
-    final request = _fetchRunFromApi(runId, view);
+    final request = _fetchRunFromApi(runId, view, fileName);
     _pendingRuns[key] = request;
     try {
       final run = await request;
@@ -68,8 +68,12 @@ class ReportsApiClient {
     }
   }
 
-  Future<ReportRunPayload> _fetchRunFromApi(String runId, String view) async {
-    final uri = Uri.parse(reportsRunApiPath).replace(queryParameters: {'run': runId, 'view': view});
+  Future<ReportRunPayload> _fetchRunFromApi(String runId, String view, String? fileName) async {
+    final uri = Uri.parse(reportsRunApiPath).replace(queryParameters: {
+      'run': runId,
+      'view': view,
+      if (fileName != null) 'file': fileName,
+    });
     final response = await http.get(uri);
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw StateError('Failed to load report run (${response.statusCode}).');

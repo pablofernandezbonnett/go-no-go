@@ -139,7 +139,7 @@ Avoid:
 
 ## Repository Stack
 
-- Java 26
+- Java 27
 - Gradle
 - Picocli
 

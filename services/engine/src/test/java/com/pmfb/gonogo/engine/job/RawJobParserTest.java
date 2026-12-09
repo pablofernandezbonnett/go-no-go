@@ -82,10 +82,45 @@ final class RawJobParserTest {
         assertEquals("Application Engineer", result.jobInput().title());
         assertEquals("Ariake Headquarters, Tokyo", result.jobInput().location());
         assertEquals(
-                "¥6.56 million - ¥21.24 million (Monthly Salary: ¥410,000 - ¥1,180,000)",
+                "¥6.56 million - ¥21.24 million",
                 result.jobInput().salaryRange()
         );
         assertEquals("Hybrid", result.jobInput().remotePolicy());
+    }
+
+    @Test
+    void extractsAnnualRangeWhenWebsiteFlattensTheSalarySection() {
+        String text = "Work Environment Annual Salary Annual Salary Range: 6.56–21.24 million yen "
+                + "(Monthly Salary: 410,000–1,180,000 yen) Allowances: Commuting allowance";
+        assertEquals("6.56–21.24 million yen", parser.parse(text, null, null).jobInput().salaryRange());
+    }
+
+    @Test
+    void selectsTheAdvertisedBandAndPrefersTheWorkplaceField() {
+        String posting = """
+                役割メンバー
+                勤務地
+                本社（名古屋）
+                賃金
+                ■リーダークラス
+                【年収】964万円～1160万円
+                ■メンバークラス
+                【年収】718万円～890万円
+                【月俸】36.9万円～45.9万円
+                ●事務職
+                【年収】460万円～567万円
+                通勤手当: 出社日数に応じて支給
+                福利厚生: テレワーク（在宅勤務）制度
+                受動喫煙防止措置: 【東京支店】屋内原則禁煙
+                """;
+        var result = parser.parse(posting, null, null);
+        assertEquals("JPY 7180000–8900000", result.jobInput().salaryRange());
+        assertEquals("本社（名古屋）", result.jobInput().location());
+        assertEquals("Unspecified", result.jobInput().remotePolicy());
+
+        var ambiguous = parser.parse(posting.replace("役割メンバー", ""), null, null);
+        assertEquals("TBD", ambiguous.jobInput().salaryRange());
+        assertTrue(ambiguous.warnings().stream().anyMatch(warning -> warning.contains("applicable range")));
     }
 
     @Test

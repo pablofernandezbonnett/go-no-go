@@ -139,3 +139,53 @@ companies:
       - expat_friendly
     risk_tags:
       - overtime_risk
+
+  - id: denso
+    name: DENSO
+    career_url: https://careers.denso.com/career/
+    corporate_url: https://www.denso.com/jp/ja/
+    type_hint: industrial_technology
+    region: japan
+    notes: "Mid-career hiring includes automotive software and engineering."
+    profile_tags: []
+    risk_tags: []
+
+  - id: ateam
+    name: Ateam Holdings
+    career_url: https://www.a-tm.co.jp/recruit/requirements/career/
+    corporate_url: https://www.a-tm.co.jp/
+    type_hint: product_enterprise
+    region: japan
+    notes: "Group careers page covers gaming, media, and consumer businesses."
+    profile_tags: []
+    risk_tags: []
+
+  - id: kinto_technologies
+    name: KINTO Technologies
+    career_url: https://www.kinto-technologies.com/recruit/
+    corporate_url: https://www.kinto-technologies.com/
+    type_hint: product_enterprise
+    region: japan
+    notes: "Technology company focused on mobility products."
+    profile_tags: []
+    risk_tags: []
+
+  - id: toyota_connected
+    name: Toyota Connected
+    career_url: https://toyotaconnected.co.jp/recruit/
+    corporate_url: https://toyotaconnected.co.jp/
+    type_hint: product_enterprise
+    region: japan
+    notes: "Connected vehicle services, mobility products, and software platforms."
+    profile_tags: []
+    risk_tags: []
+
+  - id: toyota_tsusho_systems
+    name: Toyota Tsusho Systems
+    career_url: https://www.ttsystems.com/recruitment-career/
+    corporate_url: https://www.ttsystems.com/jp/
+    type_hint: enterprise_it
+    region: japan
+    notes: "Toyota Group ICT company with enterprise systems and infrastructure roles."
+    profile_tags: []
+    risk_tags: []

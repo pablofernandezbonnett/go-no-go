@@ -11,6 +11,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 final class BatchReportWriterTest {
@@ -57,7 +58,8 @@ final class BatchReportWriterTest {
                                                 HumanReadingLevel.STRONG,
                                                 "Worth serious consideration: strong backend and work-style fit.",
                                                 List.of("Strong backend fit.", "Hybrid policy matches preferences."),
-                                                List.of()
+                                                List.of(),
+                                                Map.of("access_fit", "English is supported.")
                                         )
                                 )
                         )
@@ -92,6 +94,8 @@ final class BatchReportWriterTest {
         assertTrue(json.contains("\"language_friction_index\": 10"));
         assertTrue(json.contains("\"company_reputation_index\": 74"));
         assertTrue(json.contains("\"human_reading\": {"));
+        assertTrue(json.contains("\"fit_reasons\": {"));
+        assertTrue(json.contains("\"access_fit\": \"English is supported.\""));
         assertTrue(json.contains("\"access_fit\": \"strong\""));
         assertTrue(json.contains("\"human_summary\": \"Worth serious consideration: strong backend and work-style fit.\""));
     }

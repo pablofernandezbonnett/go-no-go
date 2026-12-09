@@ -53,6 +53,12 @@ Responsibilities:
 - separate non-job context (culture/benefits/workplace) for company context
 - output normalized job artifacts
 
+The fetcher uses bounded virtual threads across companies and observes the
+configured per-host concurrency, delay, robots policy, and response cache.
+The URL evaluation path prefers structured posting fields and labeled
+workplace rows before falling back to text inference. It extracts the
+applicable annual salary band when the posting provides enough evidence.
+
 ### 3. Decision Layer
 
 Responsibilities:
@@ -72,6 +78,7 @@ Output model:
 - language friction index (`0-100`)
 - company reputation index (`0-100`)
 - verdict and reasoning
+- short engine-generated explanations for the five human-reading ratings
 
 ### 4. Reporting Layer
 
@@ -137,6 +144,7 @@ Default port:
 - `reasoning`
 - `positive_signals`
 - `risk_signals`
+- optional `human_reading.fit_reasons` in new JSON and YAML evaluations
 
 ### Candidate Profile (runtime input)
 

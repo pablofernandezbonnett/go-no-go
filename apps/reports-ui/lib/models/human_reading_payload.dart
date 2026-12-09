@@ -6,6 +6,7 @@ class HumanReadingPayload {
     required this.opportunityQuality,
     required this.interviewRoi,
     required this.summary,
+    this.fitReasons = const {},
     required this.whyStillInteresting,
     required this.whyWasteOfTime,
   });
@@ -16,6 +17,7 @@ class HumanReadingPayload {
   final String opportunityQuality;
   final String interviewRoi;
   final String summary;
+  final Map<String, String> fitReasons;
   final List<String> whyStillInteresting;
   final List<String> whyWasteOfTime;
 
@@ -51,6 +53,12 @@ class HumanReadingPayload {
 
     String readString(String key) => json[key]?.toString() ?? '';
 
+    final rawReasons = json['fit_reasons'];
+    final fitReasons = <String, String>{
+      if (rawReasons is Map)
+        for (final entry in rawReasons.entries)
+          if (entry.key is String && entry.value is String) entry.key as String: entry.value as String,
+    };
     final summary = readString('summary');
     final batchSummary = readString('human_summary');
     return HumanReadingPayload(
@@ -59,6 +67,7 @@ class HumanReadingPayload {
       domainFit: readString('domain_fit'),
       opportunityQuality: readString('opportunity_quality'),
       interviewRoi: readString('interview_roi'),
+      fitReasons: fitReasons,
       summary: summary.isNotEmpty ? summary : batchSummary,
       whyStillInteresting: readList('why_still_interesting'),
       whyWasteOfTime: readList('why_waste_of_time'),

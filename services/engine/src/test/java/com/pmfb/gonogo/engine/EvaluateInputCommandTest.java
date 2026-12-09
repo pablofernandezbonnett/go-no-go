@@ -161,8 +161,10 @@ final class EvaluateInputCommandTest {
                 <html>
                   <head>
                     <title>Application Engineer | Fast Retailing Group Recruiting Information</title>
+                    <meta property="og:site_name" content="Fast Retailing Careers">
                   </head>
                   <body>
+                    <header><h1><a href="/careers/en/">Fast Retailing Careers</a></h1></header>
                     <main>
                       <h1>Application Engineer</h1>
                       <section>
@@ -172,8 +174,11 @@ final class EvaluateInputCommandTest {
                       </section>
                       <section>
                         <h2>Work Conditions</h2>
-                        <p>Location: Ariake Headquarters, Tokyo</p>
-                        <p>・Annual Salary Range: JPY 6,560,000 - JPY 21,240,000</p>
+                        <table><tr><th>Location</th><td>
+                          Ariake Headquarters, Tokyo<br>
+                          Your location may change.
+                        </td></tr></table>
+                        <p>Annual Salary Annual Salary Range: 6.56–21.24 million yen (Monthly Salary: 410,000–1,180,000 yen)</p>
                         <p>・Flextime system</p>
                       </section>
                     </main>
@@ -181,9 +186,50 @@ final class EvaluateInputCommandTest {
                 </html>
                 """;
 
+        String json = evaluateStubPosting(configDir,
+                "https://www.fastretailing.com/careers/en/job-description/?id=1588", html);
+        assertTrue(json.contains("\"salary_range\":\"6.56–21.24 million yen\""));
+        assertTrue(json.contains("\"title\":\"Application Engineer\""), json);
+        assertTrue(json.contains("\"location\":\"Ariake Headquarters, Tokyo\""), json);
+        assertTrue(json.contains("\"positive_signals\":["));
+        assertTrue(json.contains("\"english_support_environment\""));
+        assertFalse(json.contains("\"language_friction\""));
+        assertFalse(json.contains("salary information is missing or non-transparent"));
+        assertFalse(json.contains("\"verdict\":\"NO_GO\""));
+        assertTrue(readIntField(json, "language_friction_index") <= 20, json);
+    }
+
+    @Test
+    void extractsTheSpecificRoleLocationAndPayBandFromJapaneseJobTables() throws IOException {
+        Path configDir = Files.createTempDirectory("gonogo-evaluate-japanese-table").resolve("config");
+        writeFastRetailingConfig(configDir);
+        String html = """
+                <main>
+                  <h2>RECRUITMENT求人要項</h2>
+                  <h5>CP01-2【名古屋】全社システムのアプリSE（メンバー/チームリーダー候補）</h5>
+                  <table>
+                    <tr><th>役割</th><td>メンバー</td></tr>
+                    <tr><th>勤務地</th><td>本社（名古屋）</td></tr>
+                    <tr><th>賃金</th><td>●総合職<br>■リーダークラス<br>【年収】964万円～1160万円<br>
+                    ■メンバークラス<br>【年収】718万円～890万円<br>【月俸】36.9万円～45.9万円<br>
+                    ●事務職<br>【年収】460万円～567万円</td></tr>
+                    <tr><th>通勤手当</th><td>出社日数に応じて支給</td></tr>
+                    <tr><th>福利厚生</th><td>テレワーク（在宅勤務）制度</td></tr>
+                    <tr><th>受動喫煙防止措置</th><td>【東京支店】屋内禁煙</td></tr>
+                  </table>
+                </main>
+                """;
+        String json = evaluateStubPosting(configDir, "https://www.ttsystems.com/recruitment-career/cp01-2se", html);
+        assertTrue(json.contains("\"title\":\"CP01-2【名古屋】全社システムのアプリSE"), json);
+        assertTrue(json.contains("\"location\":\"本社（名古屋）\""), json);
+        assertTrue(json.contains("\"salary_range\":\"JPY 7180000–8900000\""), json);
+        assertTrue(json.contains("\"remote_policy\":\"Unspecified\""), json);
+        assertFalse(json.contains("\"salary_low_confidence\""), json);
+    }
+
+    private String evaluateStubPosting(Path configDir, String url, String html) {
         com.pmfb.gonogo.engine.job.CareerPageFetcher stubFetcher = new StubCareerPageFetcher(
-                "https://www.fastretailing.com/careers/en/job-description/?id=1588",
-                html
+                url, html
         );
         EvaluateInputCommand command = new EvaluateInputCommand(
                 new com.pmfb.gonogo.engine.decision.DecisionEngineV1(),
@@ -206,7 +252,7 @@ final class EvaluateInputCommandTest {
             int exitCode = new CommandLine(command).execute(
                     "--persona", "product_expat_engineer",
                     "--config-dir", configDir.toString(),
-                    "--job-url", "https://www.fastretailing.com/careers/en/job-description/?id=1588",
+                    "--job-url", url,
                     "--output-format", "json"
             );
 
@@ -216,14 +262,7 @@ final class EvaluateInputCommandTest {
             System.setErr(originalErr);
         }
 
-        String json = stdout.toString(StandardCharsets.UTF_8);
-        assertTrue(json.contains("\"salary_range\":\"JPY 6,560,000 - JPY 21,240,000\""));
-        assertTrue(json.contains("\"positive_signals\":["));
-        assertTrue(json.contains("\"english_support_environment\""));
-        assertFalse(json.contains("\"language_friction\""));
-        assertFalse(json.contains("salary information is missing or non-transparent"));
-        assertFalse(json.contains("\"verdict\":\"NO_GO\""));
-        assertTrue(readIntField(json, "language_friction_index") <= 20, json);
+        return stdout.toString(StandardCharsets.UTF_8);
     }
 
     @Test

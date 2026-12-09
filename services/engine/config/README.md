@@ -29,6 +29,12 @@ Template files live beside the active files and act as schema references:
 - `profile_tags`: `expat_friendly`, `engineering_brand`, `strong_wlb`, `stable_public`, `product_leader`, `reputation_strong`
 - `risk_tags`: `language_friction_high`, `overtime_risk`, `reputation_risk`, `layoff_risk`
 
+Use public employer and careers URLs. Catalog entries serve both company
+matching and scheduled fetches. An official listing may require JavaScript or
+restrict automated access, so an entry can be useful for direct URL evaluations
+even when discovery produces no job files. Keep application status and other
+personal data out of the catalog.
+
 ### `personas.yaml`
 
 - Top-level key: `personas`

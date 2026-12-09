@@ -1,12 +1,15 @@
 import '../models/batch_item_payload.dart';
 
+final _parsedItems = Expando<List<BatchItemPayload>>();
+
 List<BatchItemPayload> batchItemsFromDecodedJson(Object? decodedJson) {
-  final root = _asMap(decodedJson);
-  final rawItems = root['items'];
+  final rawItems = _asMap(decodedJson)['items'];
   if (rawItems is! List) {
     return const <BatchItemPayload>[];
   }
-  return rawItems.map((entry) => BatchItemPayload.fromJson(_asMap(entry))).toList();
+  return _parsedItems[rawItems] ??= List.unmodifiable(
+    rawItems.map((entry) => BatchItemPayload.fromJson(_asMap(entry))),
+  );
 }
 
 String batchGeneratedAtFromDecodedJson(Object? decodedJson) {

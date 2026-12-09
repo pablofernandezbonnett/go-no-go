@@ -25,11 +25,11 @@ High-level flow:
 
 1. Engine run writes artifacts into a reports root (engine default in this monorepo: `services/engine/output/`).
 2. UI discovers artifact metadata from the configured root without reading every file's contents.
-3. When a report view opens or its run selection changes, the server reads only the relevant artifacts from the selected run and maps them into view models.
+3. The server scopes detail requests to the selected run. Batch, Job Detail, and Weekly Digest load the relevant artifact types. Company Context uses the index for its selectors and requests the contents of the selected company file asynchronously.
 4. UI renders report pages (runs, batch, weekly, context, trends).
 5. Optional ad-hoc evaluation submits URL/raw text to the server.
 6. The server runs `services/engine` `evaluate-input` with JSON output and a YAML analysis artifact for one persona or all configured personas.
-7. UI renders the returned evaluation summaries and keeps the artifacts under the reports root.
+7. UI renders the engine's evaluation summary, shows available `human_reading.fit_reasons`, and lets readers expand the full signal lists. Earlier artifacts without per-rating explanations remain readable.
 8. The evaluate page also builds a reusable URL history from processed job YAML and ad-hoc evaluation YAML artifacts.
 
 ## Directory/Data Assumptions
@@ -41,7 +41,7 @@ Expected report root structure (evolves with engine):
 - `weekly*.md`
 - `trend-history-*.yaml`
 - `trend-alerts-*.json`
-- `company-context/*.txt`
+- `company-context/*.yaml` and legacy `company-context/*.txt`
 - `ad-hoc-evaluations/*.yaml`
 - `jobs/**/*.yaml`
 

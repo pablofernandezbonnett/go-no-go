@@ -37,7 +37,7 @@ Default local URL:
 - `http://localhost:8791`
 
 The helper script already sets `ENGINE_ROOT` and a dedicated app port so this app can run beside `reports-ui`.
-On macOS, it uses an installed Java 27 for engine runs if Java 26 is unavailable. An explicit `ORG_GRADLE_PROJECT_gonogoJavaVersion` setting takes precedence.
+JDK 27 is required for engine runs.
 The server binds to loopback by default. Set `OPS_UI_BIND_HOST=0.0.0.0` only when you intentionally need LAN exposure.
 
 ## Boundary Rules

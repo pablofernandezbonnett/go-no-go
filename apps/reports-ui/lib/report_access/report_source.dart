@@ -2,6 +2,9 @@ import 'dart:io';
 
 import 'reports_root_config.dart';
 
+const _contextDirectories = ['company-context', 'context'];
+const _rootRunId = 'root';
+
 enum ReportSourceArtifactType {
   batchEvaluationJson,
   batchEvaluationMarkdown,
@@ -64,6 +67,7 @@ class ReportSource {
     String? runId,
     bool includeContent = false,
     Set<ReportSourceArtifactType>? contentTypes,
+    String? contentFileName,
   }) async {
     final reportsRootDirectory = config.resolveDirectory();
     final reportsRootPath = _normalizePath(reportsRootDirectory.path);
@@ -86,10 +90,7 @@ class ReportSource {
       );
     }
 
-    await for (final entity in reportsRootDirectory.list(
-      recursive: true,
-      followLinks: false,
-    )) {
+    await for (final entity in _listRunArtifacts(reportsRootDirectory, runId)) {
       if (entity is! File) {
         continue;
       }
@@ -111,13 +112,18 @@ class ReportSource {
         continue;
       }
 
+      if (contentFileName != null &&
+          (fileName != contentFileName || (contentTypes != null && !contentTypes.contains(artifactType)))) {
+        continue;
+      }
       final artifactRunId = _deriveRunId(relativePath);
       if (runId != null && artifactRunId != runId) {
         continue;
       }
 
       try {
-        final content = includeContent && (contentTypes == null || contentTypes.contains(artifactType))
+        final content = includeContent &&
+                (contentTypes == null || contentTypes.contains(artifactType))
             ? await entity.readAsString()
             : null;
         artifacts.add(
@@ -148,6 +154,35 @@ class ReportSource {
       artifacts: artifacts,
       issues: issues,
     );
+  }
+}
+
+Stream<FileSystemEntity> _listRunArtifacts(Directory root, String? runId) async* {
+  if (runId == null) {
+    yield* root.list(recursive: true, followLinks: false);
+    return;
+  }
+  if (runId == _rootRunId) {
+    yield* _listArtifactDirectory(root);
+  }
+
+  var runDirectory = root;
+  for (final segment in runId.split('/')) {
+    if (segment.isEmpty || segment == '.' || segment == '..' || segment.contains('\\')) return;
+    final path = '${runDirectory.path}${Platform.pathSeparator}$segment';
+    if (await FileSystemEntity.type(path, followLinks: false) != FileSystemEntityType.directory) return;
+    runDirectory = Directory(path);
+  }
+  yield* _listArtifactDirectory(runDirectory);
+}
+
+Stream<FileSystemEntity> _listArtifactDirectory(Directory directory) async* {
+  await for (final entity in directory.list(followLinks: false)) {
+    if (entity is Directory && _contextDirectories.contains(_fileName(entity.path).toLowerCase())) {
+      yield* entity.list(followLinks: false);
+    } else if (entity is File) {
+      yield entity;
+    }
   }
 }
 
@@ -189,27 +224,26 @@ bool _isContextFile(String relativePath, String lowerFileName) {
   }
 
   final segments = _normalizePath(relativePath).split('/');
-  return segments.contains('company-context') || segments.contains('context');
+  return _contextDirectories.any(segments.contains);
 }
 
 String _deriveRunId(String relativePath) {
   final normalized = _normalizePath(relativePath);
   final segments = normalized.split('/');
   if (segments.length <= 1) {
-    return 'root';
+    return _rootRunId;
   }
 
   final parentSegments = segments.sublist(0, segments.length - 1);
   if (parentSegments.isEmpty) {
-    return 'root';
+    return _rootRunId;
   }
 
-  final contextNames = {'company-context', 'context'};
   final lastParent = parentSegments.last;
-  if (contextNames.contains(lastParent.toLowerCase()) && parentSegments.length == 1) {
-    return 'root';
+  if (_contextDirectories.contains(lastParent.toLowerCase()) && parentSegments.length == 1) {
+    return _rootRunId;
   }
-  if (contextNames.contains(lastParent.toLowerCase()) && parentSegments.length > 1) {
+  if (_contextDirectories.contains(lastParent.toLowerCase()) && parentSegments.length > 1) {
     return parentSegments.sublist(0, parentSegments.length - 1).join('/');
   }
 

@@ -32,6 +32,9 @@ public final class RawJobParser {
             Pattern.compile("(?i)" + OPTIONAL_LIST_PREFIX_REGEX + "(location|office|based in)\\s*:\\s*(.+)$"),
             Pattern.compile(OPTIONAL_LIST_PREFIX_REGEX + "(勤務地|勤務場所)\\s*[:：]\\s*(.+)$")
     );
+    private static final Pattern LOCATION_FIELD_WITHOUT_SEPARATOR = Pattern.compile(
+            "(?i)^(?:(?:勤務地|勤務場所)\\h*[:：]?\\h*(.*)|(?:location|work location)\\h*[:：]?)$"
+    );
     private static final List<Pattern> SALARY_LABEL_PATTERNS = List.of(
             Pattern.compile(
                     "(?i)" + OPTIONAL_LIST_PREFIX_REGEX
@@ -93,6 +96,16 @@ public final class RawJobParser {
             "hiring process",
             "selection process",
             "group video call"
+    );
+    private static final Pattern GENERAL_TELEWORK_PROGRAM = Pattern.compile(
+            "(?i)\\b(?:telework|remote work)\\s+(?:program|scheme)\\b"
+                    + "|(?:テレワーク|在宅勤務)(?:[（(]在宅勤務[）)])?\\s*制度"
+    );
+    private static final List<String> COMMUTING_ALLOWANCE_KEYWORDS = List.of(
+            "commuting allowance",
+            "commuter allowance",
+            "通勤手当",
+            "出社日数に応じ"
     );
     private static final List<String> TITLE_CANDIDATE_KEYWORDS = List.of(
             "engineer",
@@ -174,8 +187,9 @@ public final class RawJobParser {
             warnings.add("Company name not found in labeled fields; using inferred/fallback company.");
         }
 
-        String salaryRange = detectSalary(lines).orElse("TBD");
-        if ("TBD".equals(salaryRange)) {
+        Optional<String> salary = detectSalary(lines, warnings);
+        String salaryRange = salary.orElse("TBD");
+        if (salary.isEmpty()) {
             warnings.add("Salary range not found; using 'TBD'.");
         }
 
@@ -189,7 +203,7 @@ public final class RawJobParser {
             warnings.add("Remote policy not found; using 'Unspecified'.");
         }
 
-        String location = detectFirstMatchingValue(lines, LOCATION_PATTERNS).orElseGet(() -> inferLocation(lowered));
+        String location = detectLocation(lines).orElseGet(() -> inferLocation(lowered));
         if (location.isBlank()) {
             location = "Remote".equals(remotePolicy) ? "Remote" : "Unspecified";
             if ("Unspecified".equals(location)) {
@@ -207,7 +221,36 @@ public final class RawJobParser {
         return new RawJobExtractionResult(jobInput, warnings);
     }
 
-    private Optional<String> detectSalary(List<String> lines) {
+    private Optional<String> detectLocation(List<String> lines) {
+        for (int index = 0; index < lines.size(); index++) {
+            String line = lines.get(index).strip();
+            Optional<String> labeled = detectFirstMatchingValue(List.of(line), LOCATION_PATTERNS);
+            if (labeled.isPresent()) {
+                return labeled;
+            }
+            Matcher field = LOCATION_FIELD_WITHOUT_SEPARATOR.matcher(line);
+            if (field.matches()) {
+                String value = field.group(1) == null ? "" : field.group(1).strip();
+                if (value.isBlank() && index + 1 < lines.size()) {
+                    value = lines.get(index + 1).strip();
+                }
+                if (!value.isBlank()) {
+                    return Optional.of(value);
+                }
+            }
+        }
+        return Optional.empty();
+    }
+
+    private Optional<String> detectSalary(List<String> lines, List<String> warnings) {
+        AnnualSalaryEvidence annual = AnnualSalaryEvidence.from(lines);
+        if (annual.hasUnresolvedBands()) {
+            warnings.add("Annual salary bands found; the applicable range could not be determined.");
+            return Optional.of("TBD");
+        }
+        if (annual.range().isPresent()) {
+            return annual.range();
+        }
         Optional<String> fromLabel = detectFirstMatchingValue(lines, SALARY_LABEL_PATTERNS);
         if (fromLabel.isPresent()) {
             return fromLabel;
@@ -386,13 +429,15 @@ public final class RawJobParser {
             if (containsAny(normalizedLine, NO_REMOTE_KEYWORDS)) {
                 hasNoRemote = true;
             }
-            if (containsAny(normalizedLine, REMOTE_KEYWORDS)) {
+            String workTerms = GENERAL_TELEWORK_PROGRAM.matcher(normalizedLine).replaceAll("");
+            if (containsAny(workTerms, REMOTE_KEYWORDS)) {
                 hasRemote = true;
             }
             if (containsAny(normalizedLine, HYBRID_KEYWORDS)) {
                 hasHybrid = true;
             }
-            if (containsAny(normalizedLine, ONSITE_ONLY_KEYWORDS)) {
+            if (containsAny(normalizedLine, ONSITE_ONLY_KEYWORDS)
+                    && !containsAny(normalizedLine, COMMUTING_ALLOWANCE_KEYWORDS)) {
                 hasOnsite = true;
             }
         }

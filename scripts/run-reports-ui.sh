@@ -9,8 +9,6 @@ proxy_port="${REPORTS_UI_PROXY_PORT:-5568}"
 reports_root="${REPORTS_ROOT:-$repo_root/services/engine/output}"
 engine_root="${ENGINE_ROOT:-$repo_root/services/engine}"
 
-. "$script_dir/engine-java.sh"
-
 exec env \
   REPORTS_ROOT="$reports_root" \
   ENGINE_ROOT="$engine_root" \

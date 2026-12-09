@@ -27,6 +27,7 @@ final class EvaluateInputFieldKeys {
     static final String POSITIVE_SIGNALS = "positive_signals";
     static final String RISK_SIGNALS = "risk_signals";
     static final String REASONING = "reasoning";
+    static final String FIT_REASONS = "fit_reasons";
     static final String ACCESS_FIT = "access_fit";
     static final String EXECUTION_FIT = "execution_fit";
     static final String DOMAIN_FIT = "domain_fit";

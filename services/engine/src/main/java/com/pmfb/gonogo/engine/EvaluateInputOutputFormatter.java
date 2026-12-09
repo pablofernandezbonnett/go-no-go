@@ -139,6 +139,7 @@ final class EvaluateInputOutputFormatter {
         map.put(EvaluateInputFieldKeys.DOMAIN_FIT, humanReading.domainFit().serialized());
         map.put(EvaluateInputFieldKeys.OPPORTUNITY_QUALITY, humanReading.opportunityQuality().serialized());
         map.put(EvaluateInputFieldKeys.INTERVIEW_ROI, humanReading.interviewRoi().serialized());
+        map.put(EvaluateInputFieldKeys.FIT_REASONS, humanReading.fitReasons());
         map.put(EvaluateInputFieldKeys.SUMMARY, humanReading.summary());
         map.put(EvaluateInputFieldKeys.WHY_STILL_INTERESTING, humanReading.whyStillInteresting());
         map.put(EvaluateInputFieldKeys.WHY_WASTE_OF_TIME, humanReading.whyWasteOfTime());

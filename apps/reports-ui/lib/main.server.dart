@@ -72,6 +72,7 @@ void main() async {
   router.get(reportsRunApiPath, (request) async {
     final runId = request.url.queryParameters['run']?.trim() ?? '';
     final view = request.url.queryParameters['view']?.trim() ?? '';
+    final contextFile = view == reportViewContext ? request.url.queryParameters['file'] : null;
     if (runId.isEmpty) {
       return Response(HttpStatus.badRequest, body: 'Run id is required.');
     }
@@ -89,6 +90,7 @@ void main() async {
       runId: runId,
       includeContent: true,
       contentTypes: contentTypes,
+      contentFileName: contextFile,
     );
     final index = reportIndexBuilder.build(sourceResult);
     if (index.runs.isEmpty) {

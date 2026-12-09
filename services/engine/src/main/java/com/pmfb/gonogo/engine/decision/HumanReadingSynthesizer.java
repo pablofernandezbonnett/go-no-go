@@ -66,21 +66,21 @@ final class HumanReadingSynthesizer {
         boolean adjacentDomainAffinity = hasAdjacentDomainAffinity(combinedText, candidateProfile);
         boolean structuredConditions = hasStructuredConditionsEvidence(combinedText);
 
-        HumanReadingLevel accessFit = deriveAccessFit(languageFrictionIndex, positiveSignals, riskSignals);
-        HumanReadingLevel executionFit = deriveExecutionFit(positiveSignals, riskSignals);
-        HumanReadingLevel domainFit = deriveDomainFit(positiveSignals, riskSignals, adjacentDomainAffinity);
-        HumanReadingLevel opportunityQuality = deriveOpportunityQuality(
+        FitAssessment access = deriveAccessFit(languageFrictionIndex, positiveSignals, riskSignals);
+        FitAssessment execution = deriveExecutionFit(positiveSignals, riskSignals);
+        FitAssessment domain = deriveDomainFit(positiveSignals, riskSignals, adjacentDomainAffinity);
+        FitAssessment opportunity = deriveOpportunityQuality(
                 hardRejectReasons,
                 companyReputationIndex,
                 positiveSignals,
                 riskSignals,
                 structuredConditions
         );
-        HumanReadingLevel interviewRoi = deriveInterviewRoi(
+        FitAssessment interview = deriveInterviewRoi(
                 hardRejectReasons,
-                accessFit,
-                executionFit,
-                opportunityQuality
+                access.level(),
+                execution.level(),
+                opportunity.level()
         );
 
         List<String> whyStillInteresting = buildWhyStillInteresting(
@@ -88,10 +88,10 @@ final class HumanReadingSynthesizer {
                 candidateProfile,
                 combinedText,
                 positiveSignals,
-                accessFit,
-                executionFit,
-                domainFit,
-                opportunityQuality,
+                access.level(),
+                execution.level(),
+                domain.level(),
+                opportunity.level(),
                 adjacentDomainAffinity,
                 structuredConditions
         );
@@ -100,25 +100,35 @@ final class HumanReadingSynthesizer {
                 hardRejectReasons,
                 riskSignals,
                 postingRisks,
-                accessFit,
-                executionFit,
-                opportunityQuality
+                access.level(),
+                execution.level(),
+                opportunity.level()
         );
-        String summary = buildSummary(interviewRoi, whyStillInteresting, whyWasteOfTime);
+        String summary = buildSummary(interview.level(), whyStillInteresting, whyWasteOfTime);
 
         return new HumanReading(
-                accessFit,
-                executionFit,
-                domainFit,
-                opportunityQuality,
-                interviewRoi,
+                access.level(),
+                execution.level(),
+                domain.level(),
+                opportunity.level(),
+                interview.level(),
                 summary,
                 whyStillInteresting,
-                whyWasteOfTime
+                whyWasteOfTime,
+                Map.of(
+                        "access_fit", access.reason(),
+                        "execution_fit", execution.reason(),
+                        "domain_fit", domain.reason(),
+                        "opportunity_quality", opportunity.reason(),
+                        "interview_roi", interview.reason()
+                )
         );
     }
 
-    private HumanReadingLevel deriveAccessFit(
+    private record FitAssessment(HumanReadingLevel level, String reason) {
+    }
+
+    private FitAssessment deriveAccessFit(
             int languageFrictionIndex,
             Set<String> positiveSignals,
             Set<String> riskSignals
@@ -126,22 +136,22 @@ final class HumanReadingSynthesizer {
         if (riskSignals.contains(SignalIds.LANGUAGE_FRICTION_CRITICAL)
                 || riskSignals.contains(SignalIds.CANDIDATE_JAPANESE_LEVEL_GAP_CRITICAL)
                 || languageFrictionIndex >= 85) {
-            return HumanReadingLevel.WEAK;
+            return new FitAssessment(HumanReadingLevel.WEAK, "The language requirements present a substantial barrier to joining this role.");
         }
         if (riskSignals.contains(SignalIds.JAPANESE_ASSIGNMENT_DEPENDENCY)
                 || riskSignals.contains(SignalIds.LANGUAGE_FRICTION)
                 || languageFrictionIndex >= 20) {
-            return HumanReadingLevel.MIXED;
+            return new FitAssessment(HumanReadingLevel.MIXED, "Language friction or assignment-specific Japanese expectations may affect access to this role.");
         }
         if (positiveSignals.contains(SignalIds.ENGLISH_ENVIRONMENT)
                 || positiveSignals.contains(SignalIds.GLOBAL_TEAM_COLLABORATION)
                 || positiveSignals.contains(SignalIds.ENGLISH_SUPPORT_ENVIRONMENT)) {
-            return HumanReadingLevel.STRONG;
+            return new FitAssessment(HumanReadingLevel.STRONG, "The posting shows evidence of working in English or collaborating in a global team.");
         }
-        return HumanReadingLevel.MIXED;
+        return new FitAssessment(HumanReadingLevel.MIXED, "The posting gives too little evidence about the working language to confirm access.");
     }
 
-    private HumanReadingLevel deriveExecutionFit(
+    private FitAssessment deriveExecutionFit(
             Set<String> positiveSignals,
             Set<String> riskSignals
     ) {
@@ -150,7 +160,7 @@ final class HumanReadingSynthesizer {
                 && !riskSignals.contains(SignalIds.CANDIDATE_STACK_GAP)
                 && !riskSignals.contains(SignalIds.CANDIDATE_SENIORITY_MISMATCH);
         if (strongFit) {
-            return HumanReadingLevel.STRONG;
+            return new FitAssessment(HumanReadingLevel.STRONG, "Your profile matches both the stack and the experience level requested.");
         }
 
         boolean anyPositiveFit = positiveSignals.contains(SignalIds.CANDIDATE_STACK_FIT)
@@ -158,51 +168,53 @@ final class HumanReadingSynthesizer {
         boolean blockingGap = riskSignals.contains(SignalIds.CANDIDATE_STACK_GAP)
                 || riskSignals.contains(SignalIds.CANDIDATE_SENIORITY_MISMATCH);
         if (blockingGap && !anyPositiveFit) {
-            return HumanReadingLevel.WEAK;
+            return new FitAssessment(HumanReadingLevel.WEAK, "The evaluation found a stack or seniority gap without a clear match to offset it.");
         }
-        return HumanReadingLevel.MIXED;
+        return new FitAssessment(HumanReadingLevel.MIXED, blockingGap ? "There is some fit, alongside a stack or seniority gap."
+                : anyPositiveFit ? "Part of your profile matches. The evaluation could not confirm both stack and seniority fit."
+                : "There is too little evidence to confirm stack and seniority fit.");
     }
 
-    private HumanReadingLevel deriveDomainFit(
+    private FitAssessment deriveDomainFit(
             Set<String> positiveSignals,
             Set<String> riskSignals,
             boolean adjacentDomainAffinity
     ) {
         if (positiveSignals.contains(SignalIds.CANDIDATE_DOMAIN_FIT)) {
-            return HumanReadingLevel.STRONG;
+            return new FitAssessment(HumanReadingLevel.STRONG, "The posting describes work in a domain represented in your profile.");
         }
         if (adjacentDomainAffinity) {
-            return HumanReadingLevel.MIXED;
+            return new FitAssessment(HumanReadingLevel.MIXED, "Your profile has experience in a related domain that may transfer to this role.");
         }
         if (riskSignals.contains(SignalIds.CANDIDATE_DOMAIN_GAP)) {
-            return HumanReadingLevel.WEAK;
+            return new FitAssessment(HumanReadingLevel.WEAK, "The posting asks for domain expertise that the evaluation did not find in your profile.");
         }
-        return HumanReadingLevel.MIXED;
+        return new FitAssessment(HumanReadingLevel.MIXED, "The evaluation found too little evidence to confirm a domain match.");
     }
 
-    private HumanReadingLevel deriveOpportunityQuality(
+    private FitAssessment deriveOpportunityQuality(
             List<String> hardRejectReasons,
             int companyReputationIndex,
             Set<String> positiveSignals,
             Set<String> riskSignals,
             boolean structuredConditions
     ) {
-        int positiveCount = 0;
+        List<String> strengths = new ArrayList<>();
         if (positiveSignals.contains(SignalIds.SALARY_TRANSPARENCY)) {
-            positiveCount++;
+            strengths.add("published salary");
         }
         if (positiveSignals.contains(SignalIds.REMOTE_FRIENDLY) || positiveSignals.contains(SignalIds.HYBRID_WORK)) {
-            positiveCount++;
+            strengths.add("remote or hybrid work");
         }
         if (positiveSignals.contains(SignalIds.WORK_LIFE_BALANCE)
                 || positiveSignals.contains(SignalIds.REAL_FLEXTIME)
                 || positiveSignals.contains(SignalIds.LOW_OVERTIME_DISCLOSED)) {
-            positiveCount++;
+            strengths.add("working-hours signals");
         }
         if (positiveSignals.contains(SignalIds.STABILITY)
                 || positiveSignals.contains(SignalIds.COMPANY_REPUTATION_POSITIVE)
                 || companyReputationIndex >= 65) {
-            positiveCount++;
+            strengths.add("stability or reputation");
         }
 
         boolean lowTrustPost = riskSignals.contains(SignalIds.ANONYMOUS_EMPLOYER_RISK)
@@ -217,38 +229,56 @@ final class HumanReadingSynthesizer {
                 || riskSignals.contains(SignalIds.OVERTIME_RISK);
 
         if (lowTrustPost) {
-            return HumanReadingLevel.WEAK;
+            return new FitAssessment(HumanReadingLevel.WEAK, "The employer or key conditions are too vague to assess confidently.");
         }
-        if (!salaryOpaque && positiveCount >= 3 && !qualityRisk) {
-            return HumanReadingLevel.STRONG;
+        if (!salaryOpaque && strengths.size() >= 3 && !qualityRisk) {
+            return new FitAssessment(HumanReadingLevel.STRONG, "Positive evidence covers " + String.join(", ", strengths) + ".");
         }
-        if (salaryOpaque && structuredConditions && positiveCount >= 1 && !lowTrustPost) {
-            return HumanReadingLevel.MIXED;
+        if (salaryOpaque && structuredConditions && !strengths.isEmpty()) {
+            return new FitAssessment(HumanReadingLevel.MIXED, "The posting gives some concrete terms, while the applicable salary or compensation details still need checking.");
         }
-        if (qualityRisk && positiveCount == 0) {
-            return HumanReadingLevel.WEAK;
+        if (qualityRisk && strengths.isEmpty()) {
+            return new FitAssessment(HumanReadingLevel.WEAK, "A workload, contracting, or reputation concern outweighs the available evidence about working conditions.");
         }
-        return HumanReadingLevel.MIXED;
+        String reason = qualityRisk
+                ? "Some conditions look promising, with outstanding workload, contracting, or reputation concerns."
+                : "The evaluation found limited positive evidence across pay, flexibility, hours, and stability.";
+        return new FitAssessment(HumanReadingLevel.MIXED, reason);
     }
 
-    private HumanReadingLevel deriveInterviewRoi(
+    private FitAssessment deriveInterviewRoi(
             List<String> hardRejectReasons,
             HumanReadingLevel accessFit,
             HumanReadingLevel executionFit,
             HumanReadingLevel opportunityQuality
     ) {
         if (!hardRejectReasons.isEmpty()) {
-            return HumanReadingLevel.WEAK;
+            return new FitAssessment(HumanReadingLevel.WEAK, "A persona requirement rules out proceeding. See the reasons below.");
         }
         if (accessFit == HumanReadingLevel.WEAK || opportunityQuality == HumanReadingLevel.WEAK) {
-            return HumanReadingLevel.WEAK;
+            return new FitAssessment(HumanReadingLevel.WEAK, accessFit == HumanReadingLevel.WEAK ? "The access barrier makes an interview less worthwhile."
+                    : "The opportunity concerns make an interview less worthwhile.");
         }
         if (accessFit == HumanReadingLevel.STRONG
                 && executionFit == HumanReadingLevel.STRONG
                 && opportunityQuality == HumanReadingLevel.STRONG) {
-            return HumanReadingLevel.STRONG;
+            return new FitAssessment(HumanReadingLevel.STRONG, "Access, execution fit, and the offer’s working conditions all support pursuing an interview.");
         }
-        return HumanReadingLevel.MIXED;
+        return new FitAssessment(HumanReadingLevel.MIXED, "Open questions remain in " + interviewQuestions(accessFit, executionFit, opportunityQuality) + ".");
+    }
+
+    private String interviewQuestions(HumanReadingLevel access, HumanReadingLevel execution, HumanReadingLevel opportunity) {
+        List<String> questions = new ArrayList<>();
+        if (access == HumanReadingLevel.MIXED) {
+            questions.add("working language");
+        }
+        if (execution != HumanReadingLevel.STRONG) {
+            questions.add("stack or seniority fit");
+        }
+        if (opportunity == HumanReadingLevel.MIXED) {
+            questions.add("offer conditions");
+        }
+        return String.join(", ", questions);
     }
 
     private List<String> buildWhyStillInteresting(
@@ -307,7 +337,7 @@ final class HumanReadingSynthesizer {
         boolean salaryOpaque = hardRejectReasons.contains("salary information is missing or non-transparent")
                 || riskSignals.contains(SignalIds.SALARY_LOW_CONFIDENCE);
         if (salaryOpaque) {
-            reasons.add("Salary is opaque, so interview ROI is hard to justify under this persona.");
+            reasons.add("The evaluation could not establish an applicable salary range, which makes interview ROI harder to assess.");
         }
         if (riskSignals.contains(SignalIds.ANONYMOUS_EMPLOYER_RISK)) {
             reasons.add("The employer is unnamed, so the actual role and conditions still need verification.");
