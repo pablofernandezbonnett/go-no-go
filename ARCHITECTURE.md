@@ -37,4 +37,4 @@ flowchart LR
 
 ## Verification Strategy
 
-Run `./scripts/verify.sh` for root or cross-project work. Child projects remain responsible for their own deeper behavior-specific documentation.
+Run `./scripts/verify.sh` for root tooling changes or cross-project implementation changes. For docs-only changes, check affected references and commands. Child projects remain responsible for their own deeper behavior-specific documentation.

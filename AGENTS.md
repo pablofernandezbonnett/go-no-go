@@ -22,7 +22,7 @@ Operational contract for the Go No-Go parent repository.
 - MUST remove obsolete repository-level automation rather than carrying dead workflows forward.
 - MUST use the newest stable dependency releases compatible with the active stack when adding or updating dependencies; do not use alpha, beta, RC, snapshot, or other prerelease versions. Keep manifests and lockfiles aligned.
 - MUST keep documented root `scripts/run-*.sh` helpers as the preferred local entry points for Jaspr UIs; helpers own stable default ports, required environment defaults, and forwarding of extra Jaspr arguments.
-- MUST verify source-of-truth project docs and run `./scripts/verify.sh` for root-level or cross-project changes.
+- MUST check affected docs against the source of truth. Run `./scripts/verify.sh` for root tooling changes or cross-project implementation changes. For docs-only changes, check affected references and commands.
 
 ## Repository Layout
 

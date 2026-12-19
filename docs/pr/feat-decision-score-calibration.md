@@ -43,7 +43,7 @@ score normalization also produced contradictory output: a raw `0` could be
 - `services/engine/src/test/java/**`: regression coverage for parsing, recruiter evidence, score bands, JLPT gaps, and salary scope.
 - `services/engine/ENGINE.md` and `services/engine/config/**`: document engine policy and candidate configuration.
 - `apps/reports-ui/lib/pages/**`: render engine-owned score data without reimplementing decision logic.
-- `apps/reports-ui/pubspec.*`, `services/engine/ops-ui/pubspec.*`, root docs, and CI: align Jaspr/Dart runtime and local workflow guidance.
+- `apps/reports-ui/pubspec.*`, `services/engine/ops-ui/pubspec.*` and root docs: align Jaspr/Dart runtime and local workflow guidance.
 
 ## How to Test
 

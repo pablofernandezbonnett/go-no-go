@@ -23,13 +23,13 @@ The repository declared Java 21 while the active development runtime is Java 26.
 ## Changes Made
 
 - Upgraded both UIs to Jaspr and Jaspr Builder 0.23.3, Jaspr Router 0.9.0, and their current resolvable lockfile dependencies for Dart 3.11.
-- Pinned the Jaspr CLI to 0.23.3 in CI and setup documentation.
-- Aligned the engine Gradle property, GitHub Actions runtime, and repository documentation on Java 26.
+- Pinned the Jaspr CLI to 0.23.3 in setup documentation.
+- Aligned the engine Gradle property and repository documentation on Java 26.
 - Removed the remaining actionable Dart analyzer diagnostics and retained the generated Jaspr server-options update.
 
 ## Files Changed (and Why)
 
-- `services/engine/gradle.properties`, `services/engine/build.gradle.kts`, `.github/workflows/go-no-go-verify.yml`: make Java 26 the engine and CI runtime contract.
+- `services/engine/gradle.properties`, `services/engine/build.gradle.kts`: make Java 26 the engine runtime contract.
 - `services/engine/ops-ui/pubspec.yaml`, `apps/reports-ui/pubspec.yaml`, and their lockfiles: move both Jaspr applications to the 0.23.3 toolchain, Router 0.9.0, and current compatible build dependencies.
 - `services/engine/ops-ui/analysis_options.yaml`, `apps/reports-ui/analysis_options.yaml`: use the current Jaspr lint plugin; disable only the noisy reports CSS ordering diagnostic.
 - `apps/reports-ui/lib/main.server.dart`, `apps/reports-ui/lib/models/reports_index_payload.dart`, `apps/reports-ui/lib/pages/reports_view_helpers.dart`, `apps/reports-ui/lib/main.server.options.dart`: apply analyzer fixes and commit the framework-generated source update.
@@ -50,7 +50,7 @@ The repository declared Java 21 while the active development runtime is Java 26.
 
 ## Risks / Trade-offs
 
-- Java 26 is now required for engine builds and CI; contributors using Java 21 must upgrade their local runtime.
+- Java 26 is now required for engine builds; contributors using Java 21 must upgrade their local runtime.
 - `build_runner` remains at 2.15.1 and `build_web_compilers` at 4.8.0 because newer versions are not resolvable with the current Jaspr 0.23 toolchain; `build_web_compilers` 4.8.9 also requires a Dart 3.13 development SDK.
 - The reports UI retains its manually grouped CSS declarations, so only its `styles_ordering` lint is disabled; all other configured lints remain active.
 
@@ -59,11 +59,10 @@ The repository declared Java 21 while the active development runtime is Java 26.
 - [ ] No breaking changes
 - [x] Breaking changes (described below)
 
-Engine contributors and CI environments must provide Java 26; UI contributors must provide Dart 3.11 or newer. The browser UI routes, engine artifact contracts, and runtime behavior are unchanged.
+Engine contributors must provide Java 26; UI contributors must provide Dart 3.11 or newer. The browser UI routes, engine artifact contracts, and runtime behavior are unchanged.
 
 ## Deployment / Rollout Notes
 
-- Ensure GitHub Actions can provision Temurin 26 before merging.
 - Contributors should refresh UI dependencies with `dart pub get` after pulling the change.
 
 ## Checklist

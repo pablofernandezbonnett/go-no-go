@@ -17,7 +17,7 @@ feat: improve job posting extraction and report explainability
 Extract the salary, title, and location from the evidence in the vacancy. Show
 the engine's explanation beside each fit rating and make every signal
 accessible. Load company context on demand and expand the company directory.
-Standardize local development and CI on JDK 27.
+Standardize local development on JDK 27.
 
 ## Problem / Context
 
@@ -39,7 +39,7 @@ of the signals and loaded every company context file for the selected run.
 - Register DENSO, Ateam Holdings, KINTO Technologies, Toyota Connected, and
   Toyota Tsusho Systems using official sources. Keep the existing fetch
   concurrency, host limits, cache, and robots policy.
-- Upgrade the Gradle Wrapper to 9.9.3, set JDK 27 in CI, and remove the
+- Upgrade the Gradle Wrapper to 9.9.3, and remove the
   macOS launcher override.
 
 ## Files Changed (and Why)
@@ -51,8 +51,7 @@ of the signals and loaded every company context file for the selected run.
 - `services/engine/config/companies.yaml` adds the five employers.
 - `apps/reports-ui/lib/` renders explanations and expandable signals and
   narrows report loading.
-- `.github/workflows/go-no-go-verify.yml`, `services/engine/gradle/`, and
-  `scripts/run-*.sh` align CI, the wrapper, and local launchers.
+- `services/engine/gradle/` and `scripts/run-*.sh` align the wrapper and local launchers.
 
 ## How to Test
 
