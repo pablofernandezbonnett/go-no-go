@@ -27,9 +27,9 @@ repositories {
 
 dependencies {
     implementation("info.picocli:picocli:4.7.7")
-    implementation("org.jline:jline-console-ui:3.30.6")
+    implementation("org.jline:jline-console-ui:4.7.1")
     implementation("org.yaml:snakeyaml:2.4")
-    implementation("org.jsoup:jsoup:1.19.1")
+    implementation("org.jsoup:jsoup:1.24.1")
 
     testImplementation(platform("org.junit:junit-bom:5.13.4"))
     testImplementation("org.junit.jupiter:junit-jupiter")
