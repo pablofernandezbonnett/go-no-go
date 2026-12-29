@@ -1,0 +1,47 @@
+# OS metadata
+.DS_Store
+Thumbs.db
+
+# Editor metadata
+.vscode/
+
+# Locally installed agent skills
+**/.agents/
+**/.config/dart_skills/
+
+# Local environment and credential files
+.env
+.env.*
+!.env.example
+.envrc
+.aws/
+.ssh/
+.gnupg/
+.npmrc
+.pypirc
+.netrc
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+id_rsa*
+id_ed25519*
+
+# Local agent settings and generated data
+.codex/
+output/
+ad-hoc-evaluations/
+.cache/
+*.log
+
+# Local personal candidate material
+**/candidate-profiles/*.yaml
+**/candidate-profiles/*.yml
+!**/candidate-profiles/*.example.yaml
+!**/candidate-profiles/*.example.yml
+*.pdf
+*.doc
+*.docx
+*.odt
