@@ -75,7 +75,7 @@ It is not the decision engine itself.
 
 ## Definition of Done
 
-- `dart analyze` passes or failures are explained.
+- For UI code changes, `./scripts/ui.sh ops-ui analyze` passes from the repository root or failures are explained.
 - Engine ownership and CLI-first boundaries remain intact.
 
 ## Docs Update Matrix

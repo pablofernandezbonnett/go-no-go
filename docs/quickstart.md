@@ -5,8 +5,8 @@ Fast path to get the monorepo working locally from a fresh clone.
 ## Prerequisites
 
 - Git
-- [JDK 27](https://adoptium.net/temurin/releases/?version=27) for default engine builds and CI. The engine uses the Gradle wrapper included in the repository.
-- Dart SDK 3.13.x (CI uses 3.13.7)
+- [JDK 27](https://adoptium.net/temurin/releases/?version=27) for default engine builds. The engine uses the Gradle wrapper included in the repository.
+- Dart SDK 3.13.x
 - Compiled Jaspr CLI 0.23.5 on your `PATH`
 
 On macOS, check installed JDKs with `/usr/libexec/java_home -V`. Use `java -version` to check the Java version available in your shell.

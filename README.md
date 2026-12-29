@@ -41,8 +41,8 @@ The project exists to reduce low-signal interview effort, especially for interna
 
 Prerequisites:
 
-- JDK 27 for the engine and CI.
-- Dart SDK 3.13.x (CI uses 3.13.7)
+- JDK 27 for the engine.
+- Dart SDK 3.13.x
 - Compiled Jaspr CLI 0.23.5 available on your `PATH`
 
 You can clone and run the repository without adding personal candidate data. The tracked config and example files are enough to build the engine and both UIs.
@@ -99,9 +99,14 @@ Default local URLs:
 
 ## Surface Preview
 
-### Engine
+### Engine and terminal UI
 
 ![CLI sample evaluation](docs/screenshots/cli-check.png)
+
+For the interactive terminal menu, follow the [TUI quickstart](docs/quickstart.md#launch-the-engine-tui).
+The illustration below shows the line-based fallback.
+
+![Engine terminal launcher in line-based fallback mode](docs/screenshots/tui-launcher.png)
 
 ## Public Status
 

@@ -5,7 +5,7 @@ Operational guide for the whole monorepo. This keeps the longer command list out
 ## Prerequisites
 
 - JDK 27 for the engine's Gradle toolchain
-- Dart SDK 3.13.x (CI uses 3.13.7)
+- Dart SDK 3.13.x
 - Compiled Jaspr CLI 0.23.5 on your `PATH`
 
 Fresh clone setup:

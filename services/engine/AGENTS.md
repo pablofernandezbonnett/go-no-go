@@ -145,7 +145,8 @@ Avoid:
 
 ## Run/Test Commands
 
-- Run engine: `./gradlew run --args="run"`
+- Quick local check: `./gradlew run --args="check examples/raw-job-text.example.txt"`
+- Full default pipeline: `./gradlew run --args="run"` (`pipeline run-all`).
 - Run tests: `./gradlew test`
 
 ## Verification Guardrails
